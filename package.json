@@ -1,0 +1,1 @@
+{"dependencies":{"@distube/ytdl-core":"^4.16.12","express":"^4.19.2","qrcode":"^1.5.4","yt-search":"^2.13.1"},"description":"MANI MODE API — multi-endpoint REST API hub — free and open, no token required","engines":{"node":">=18"},"main":"index.js","name":"mani-mode-api","scripts":{"start":"node index.js"},"type":"commonjs","version":"1.0.0"}
