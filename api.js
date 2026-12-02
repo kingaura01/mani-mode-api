@@ -272,9 +272,16 @@ router.get("/githubstalk", async (req, res) => {
 // few seconds but HANGS indefinitely on others, so the call gets a hard 55s
 // timeout and successful results are cached for 24 hours — a repeat lookup
 // for the same number then returns instantly instead of risking the hang.
+// Optional second source: the Mafia OSINT API, tried BEFORE FTGM whenever
+// the MAFIA_API_KEY environment variable is set (its public demo key has
+// expired, so with no key configured the source is skipped entirely and the
+// endpoint behaves exactly as before). A successful Mafia response has
+// never been observed, so its parsing below is deliberately defensive —
+// any failure simply falls through to FTGM.
 const SIM_CACHE = new Map();
 const SIM_CACHE_TTL = 24 * 60 * 60 * 1000;
 const SIM_TIMEOUT_MS = 55000;
+const MAFIA_TIMEOUT_MS = 30000;
 const SIM_DOWN_MSG = "SIM data server is not responding for this number right now. Please try again later.";
 
 function normalizeSimNumber(raw) {
@@ -283,6 +290,54 @@ function normalizeSimNumber(raw) {
   if (/^92\d{10}$/.test(digits)) return digits.slice(2); // 923XXXXXXXXX -> 3XXXXXXXXX
   if (/^3\d{9}$/.test(digits)) return digits; // 3XXXXXXXXX
   return null;
+}
+
+// Map one upstream record onto this endpoint's record shape, tolerating the
+// alternate key names different sources use for the same fields.
+function mapSimRecord(r) {
+  if (!r || typeof r !== "object") return null;
+  return {
+    name: r.name || r.Name || r.full_name || "",
+    mobile: r.mobile || r.number || r.phone || "",
+    cnic: r.cnic || r.CNIC || r.id || "",
+    address: r.address || r.Address || "",
+    network: r.network || r.operator || r.sim_network || "",
+  };
+}
+
+// Try the Mafia OSINT API for a normalized number. Returns an array of
+// mapped records on a usable hit, or null on ANY failure (no key set, HTTP
+// error, timeout, unexpected shape, empty result) so the caller can fall
+// through to the next source.
+async function fetchMafiaSim(number) {
+  const key = process.env.MAFIA_API_KEY;
+  if (!key) return null;
+  let data;
+  try {
+    const r = await fetchJSON(
+      `https://mafia-official-osint-api-back.vercel.app/pk_num?key=${encodeURIComponent(key)}&q=${number}`,
+      {},
+      MAFIA_TIMEOUT_MS
+    );
+    if (r.status !== 200 || !r.data || typeof r.data !== "object") return null;
+    data = r.data;
+  } catch {
+    return null;
+  }
+  if (data.status === false) return null;
+  let list = null;
+  for (const candidate of [data.records, data.data, data.result, data.results]) {
+    if (Array.isArray(candidate)) { list = candidate; break; }
+    if (candidate && typeof candidate === "object") { list = [candidate]; break; }
+  }
+  if (!list) {
+    // The body itself may be a single record.
+    if (data.name || data.Name || data.cnic || data.CNIC || data.mobile || data.number) list = [data];
+    else return null;
+  }
+  const records = list.map(mapSimRecord).filter(Boolean);
+  if (!records.some((rec) => rec.name || rec.cnic)) return null;
+  return records;
 }
 
 router.get("/sim", async (req, res) => {
@@ -295,6 +350,12 @@ router.get("/sim", async (req, res) => {
     return ok(res, { source: "Mani Mode", number, count: hit.count, records: hit.records, cached: true });
   }
   if (hit) SIM_CACHE.delete(number);
+  // Optional Mafia source (only when MAFIA_API_KEY is configured).
+  const mafiaRecords = await fetchMafiaSim(number);
+  if (mafiaRecords) {
+    SIM_CACHE.set(number, { ts: Date.now(), count: mafiaRecords.length, records: mafiaRecords });
+    return ok(res, { source: "Mani Mode", number, count: mafiaRecords.length, records: mafiaRecords, cached: false });
+  }
   let data;
   try {
     const r = await fetchJSON(`https://ftgm-simdb-api.vercel.app/api/sim?num=${number}`, {}, SIM_TIMEOUT_MS);
@@ -305,13 +366,7 @@ router.get("/sim", async (req, res) => {
     return fail(res, e && e.name === "AbortError" ? 504 : 502, SIM_DOWN_MSG);
   }
   if (data.status !== "success") return fail(res, 502, SIM_DOWN_MSG);
-  const records = (Array.isArray(data.records) ? data.records : []).map((r) => ({
-    name: r.name || "",
-    mobile: r.mobile || "",
-    cnic: r.cnic || "",
-    address: r.address || "",
-    network: r.network || "",
-  }));
+  const records = (Array.isArray(data.records) ? data.records : []).map(mapSimRecord).filter(Boolean);
   const count = typeof data.count === "number" ? data.count : records.length;
   SIM_CACHE.set(number, { ts: Date.now(), count, records });
   return ok(res, { source: "Mani Mode", number, count, records, cached: false });
