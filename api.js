@@ -267,6 +267,56 @@ router.get("/githubstalk", async (req, res) => {
   }
 });
 
+/* ------------------------------- SIM lookup ------------------------------ */
+// Upstream: FTGM SIM database (free, no token). It answers some numbers in a
+// few seconds but HANGS indefinitely on others, so the call gets a hard 55s
+// timeout and successful results are cached for 24 hours — a repeat lookup
+// for the same number then returns instantly instead of risking the hang.
+const SIM_CACHE = new Map();
+const SIM_CACHE_TTL = 24 * 60 * 60 * 1000;
+const SIM_TIMEOUT_MS = 55000;
+const SIM_DOWN_MSG = "SIM data server is not responding for this number right now. Please try again later.";
+
+function normalizeSimNumber(raw) {
+  const digits = String(raw || "").replace(/\D/g, "");
+  if (/^0\d{10}$/.test(digits)) return digits.slice(1); // 03XXXXXXXXX -> 3XXXXXXXXX
+  if (/^92\d{10}$/.test(digits)) return digits.slice(2); // 923XXXXXXXXX -> 3XXXXXXXXX
+  if (/^3\d{9}$/.test(digits)) return digits; // 3XXXXXXXXX
+  return null;
+}
+
+router.get("/sim", async (req, res) => {
+  const number = normalizeSimNumber(req.query.num);
+  if (!number) {
+    return fail(res, 400, "Parameter 'num' must be a Pakistani mobile number: 03XXXXXXXXX, 923XXXXXXXXX or 3XXXXXXXXX. Example: /api/sim?num=3034992121");
+  }
+  const hit = SIM_CACHE.get(number);
+  if (hit && Date.now() - hit.ts < SIM_CACHE_TTL) {
+    return ok(res, { source: "ftgm-simdb", number, count: hit.count, records: hit.records, cached: true });
+  }
+  if (hit) SIM_CACHE.delete(number);
+  let data;
+  try {
+    const r = await fetchJSON(`https://ftgm-simdb-api.vercel.app/api/sim?num=${number}`, {}, SIM_TIMEOUT_MS);
+    if (r.status !== 200 || !r.data) throw new Error(`upstream HTTP ${r.status}`);
+    data = r.data;
+  } catch (e) {
+    // Timeout (AbortError) or any upstream failure — never hang the client.
+    return fail(res, e && e.name === "AbortError" ? 504 : 502, SIM_DOWN_MSG);
+  }
+  if (data.status !== "success") return fail(res, 502, SIM_DOWN_MSG);
+  const records = (Array.isArray(data.records) ? data.records : []).map((r) => ({
+    name: r.name || "",
+    mobile: r.mobile || "",
+    cnic: r.cnic || "",
+    address: r.address || "",
+    network: r.network || "",
+  }));
+  const count = typeof data.count === "number" ? data.count : records.length;
+  SIM_CACHE.set(number, { ts: Date.now(), count, records });
+  return ok(res, { source: "ftgm-simdb", number, count, records, cached: false });
+});
+
 /* ----------------------------- Web search (DDG) -------------------------- */
 
 router.get("/search", async (req, res) => {
