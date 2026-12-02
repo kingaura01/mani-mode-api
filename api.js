@@ -282,6 +282,7 @@ const SIM_CACHE = new Map();
 const SIM_CACHE_TTL = 24 * 60 * 60 * 1000;
 const SIM_TIMEOUT_MS = 55000;
 const MAFIA_TIMEOUT_MS = 30000;
+const WASIF_TIMEOUT_MS = 20000;
 const SIM_DOWN_MSG = "SIM data server is not responding for this number right now. Please try again later.";
 
 function normalizeSimNumber(raw) {
@@ -340,6 +341,35 @@ async function fetchMafiaSim(number) {
   return records;
 }
 
+// Try the Wasif Ali SIM API (the source behind sim.cyberlookup.info) for a
+// normalized number. It is fast (~3–6s) and needs no key:
+// GET https://wasifali.biz.id/public_apis/sim-info-api.php?search=<number>
+// returns { success, count, records: [{ name, mobile, cnic, address,
+// network }], developer, telegram, channel }. ONLY the record fields are
+// mapped through — the upstream developer/telegram/channel branding is
+// never forwarded, so responses stay Mani Mode branded like every other
+// source. Returns mapped records on a hit, or null on ANY failure
+// (timeout, HTTP error, NO_RECORD_FOUND, unexpected shape) so the caller
+// falls through to the next source.
+async function fetchWasifSim(number) {
+  let data;
+  try {
+    const r = await fetchJSON(
+      `https://wasifali.biz.id/public_apis/sim-info-api.php?search=${encodeURIComponent(number)}`,
+      {},
+      WASIF_TIMEOUT_MS
+    );
+    if (r.status !== 200 || !r.data || typeof r.data !== "object") return null;
+    data = r.data;
+  } catch {
+    return null;
+  }
+  if (data.success !== true || !Array.isArray(data.records)) return null;
+  const records = data.records.map(mapSimRecord).filter(Boolean);
+  if (!records.some((rec) => rec.name || rec.cnic)) return null;
+  return records;
+}
+
 router.get("/sim", async (req, res) => {
   const number = normalizeSimNumber(req.query.num);
   if (!number) {
@@ -350,6 +380,13 @@ router.get("/sim", async (req, res) => {
     return ok(res, { source: "Mani Mode", number, count: hit.count, records: hit.records, cached: true });
   }
   if (hit) SIM_CACHE.delete(number);
+  // Primary source: Wasif Ali SIM API — fast and keyless. Falls through to
+  // the sources below on any failure or empty result.
+  const wasifRecords = await fetchWasifSim(number);
+  if (wasifRecords) {
+    SIM_CACHE.set(number, { ts: Date.now(), count: wasifRecords.length, records: wasifRecords });
+    return ok(res, { source: "Mani Mode", number, count: wasifRecords.length, records: wasifRecords, cached: false });
+  }
   // Optional Mafia source (only when MAFIA_API_KEY is configured).
   const mafiaRecords = await fetchMafiaSim(number);
   if (mafiaRecords) {
