@@ -292,12 +292,12 @@ router.get("/sim", async (req, res) => {
   }
   const hit = SIM_CACHE.get(number);
   if (hit && Date.now() - hit.ts < SIM_CACHE_TTL) {
-    return ok(res, { source: "ftgm-simdb", number, count: hit.count, records: hit.records, cached: true });
+    return ok(res, { source: "Mani Mode", number, count: hit.count, records: hit.records, cached: true });
   }
   if (hit) SIM_CACHE.delete(number);
   let data;
   try {
-    const r = await fetchJSON(`https://ftgm-simdb-api.vercel.app/api/sim?num=${number}`, {}, SIM_TIMEOUT_MS);
+    const r = await fetchJSON(`https://Mani Mode-api.vercel.app/api/sim?num=${number}`, {}, SIM_TIMEOUT_MS);
     if (r.status !== 200 || !r.data) throw new Error(`upstream HTTP ${r.status}`);
     data = r.data;
   } catch (e) {
@@ -314,7 +314,7 @@ router.get("/sim", async (req, res) => {
   }));
   const count = typeof data.count === "number" ? data.count : records.length;
   SIM_CACHE.set(number, { ts: Date.now(), count, records });
-  return ok(res, { source: "ftgm-simdb", number, count, records, cached: false });
+  return ok(res, { source: "Mani Mode", number, count, records, cached: false });
 });
 
 /* ----------------------------- Web search (DDG) -------------------------- */
