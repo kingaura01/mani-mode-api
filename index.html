@@ -23,7 +23,16 @@
   .ep .path{font-weight:800;font-size:15px}
   .ep .path span{color:var(--green);font-size:12px;margin-right:8px}
   .ep .desc{color:var(--dim);font-size:13.5px;margin-top:4px}
-  .ep .params{margin-top:7px;font-size:12.5px;color:var(--dim)}
+  .try{margin-top:11px;display:flex;flex-direction:column;gap:6px}
+  .try input{background:#0a0b16;border:1px solid var(--line);border-radius:9px;color:var(--text);font-family:inherit;font-size:13.5px;padding:9px 11px;width:100%;outline:none}
+  .try input:focus{border-color:var(--purple)}
+  .try label{font-size:11.5px;color:var(--dim);font-weight:600;letter-spacing:.02em}
+  .row{display:flex;gap:8px;align-items:center;margin-top:4px}
+  .getbtn{background:linear-gradient(100deg,#7c6cff,#54d3ff);color:#fff;border:none;font-family:inherit;font-weight:800;font-size:13.5px;padding:9px 20px;border-radius:9px;cursor:pointer;letter-spacing:.03em}
+  .getbtn:active{opacity:.8}
+  .copybtn{background:#1a1c2e;color:var(--blue);border:1px solid var(--line);font-family:inherit;font-weight:700;font-size:12.5px;padding:9px 13px;border-radius:9px;cursor:pointer}
+  .copybtn:active{opacity:.8}
+  .url{font-size:11.5px;color:var(--dim);word-break:break-all;background:#0a0b16;border:1px dashed var(--line);border-radius:8px;padding:7px 9px}
   footer{color:var(--dim);font-size:12.5px;text-align:center;margin-top:34px}
 </style>
 </head>
@@ -33,41 +42,117 @@
   <p class="tag">High-performance REST endpoints — downloaders, AI, search, lookup &amp; tools. Build faster.<br>Developer: <b style="color:var(--amber)">Mani Mode</b></p>
 
   <div class="note">
-    <b>100% Free &amp; Open:</b> this API needs <b>no token and no key</b>. Just call any
-    <code>/api/*</code> endpoint directly — for example <code>/api/weather?city=Karachi</code> —
-    and you get JSON back. Free for everyone, use it in any app, bot or website.
+    <b>100% Free &amp; Open:</b> this API needs <b>no token and no key</b>. Har endpoint ke neeche
+    apni value likhein aur <b>GET</b> dabayein — API direct khul jayegi. URL copy karke kahin bhi use kar lein.
   </div>
 
   <h2>AI</h2>
-  <div class="ep"><div class="path"><span>GET</span>/api/gemini</div><div class="desc">Chat with Google Gemini AI.</div><div class="params">Params: <code>text</code></div></div>
-  <div class="ep"><div class="path"><span>GET</span>/api/gpt</div><div class="desc">Chat alias — powered by Google Gemini (not OpenAI).</div><div class="params">Params: <code>q</code></div></div>
-  <div class="ep"><div class="path"><span>GET</span>/api/translate</div><div class="desc">Translate text into any language.</div><div class="params">Params: <code>text</code>, <code>to</code> (e.g. ur, en, hi)</div></div>
+  <div class="ep" data-path="/api/gemini"><div class="path"><span>GET</span>/api/gemini</div><div class="desc">Chat with Google Gemini AI. (Server par AI key lagne par chalta hai.)</div></div>
+  <div class="ep" data-path="/api/gpt"><div class="path"><span>GET</span>/api/gpt</div><div class="desc">Chat alias — powered by Google Gemini (not OpenAI).</div></div>
+  <div class="ep" data-path="/api/translate"><div class="path"><span>GET</span>/api/translate</div><div class="desc">Translate text into any language.</div></div>
 
   <h2>Downloader</h2>
-  <div class="ep"><div class="path"><span>GET</span>/api/allmedia</div><div class="desc">All-in-one media downloader — paste any YouTube, TikTok, Instagram, Facebook or other media link and get title, thumbnail and direct download formats (powered by the media-saver backend).</div><div class="params">Params: <code>url</code></div></div>
-  <div class="ep"><div class="path"><span>GET</span>/api/download</div><div class="desc">Alias of <code>/api/allmedia</code> — same all-in-one media downloader.</div><div class="params">Params: <code>url</code></div></div>
-  <div class="ep"><div class="path"><span>GET</span>/api/ytdl</div><div class="desc">YouTube video info + direct format URLs (media is not proxied). Now backed by the media-saver backend, so it works on more hosts/platforms.</div><div class="params">Params: <code>url</code></div></div>
-  <div class="ep"><div class="path"><span>GET</span>/api/ytmp3</div><div class="desc">YouTube audio stream URL for a video link — via the media-saver backend.</div><div class="params">Params: <code>url</code></div></div>
-  <div class="ep"><div class="path"><span>GET</span>/api/ytmp4</div><div class="desc">YouTube MP4 — best download URL plus the full format list, via the media-saver backend.</div><div class="params">Params: <code>url</code></div></div>
-  <div class="ep"><div class="path"><span>GET</span>/api/ttdl</div><div class="desc">TikTok video — no-watermark download links via the media-saver backend.</div><div class="params">Params: <code>url</code></div></div>
+  <div class="ep" data-path="/api/allmedia"><div class="path"><span>GET</span>/api/allmedia</div><div class="desc">All-in-one media downloader — YouTube, TikTok, Instagram, Facebook ya kisi bhi media ka link dein, title, thumbnail aur direct download formats milenge.</div></div>
+  <div class="ep" data-path="/api/download"><div class="path"><span>GET</span>/api/download</div><div class="desc">Alias of <code>/api/allmedia</code> — same all-in-one media downloader.</div></div>
+  <div class="ep" data-path="/api/ytdl"><div class="path"><span>GET</span>/api/ytdl</div><div class="desc">YouTube video info + direct format URLs.</div></div>
+  <div class="ep" data-path="/api/ytmp3"><div class="path"><span>GET</span>/api/ytmp3</div><div class="desc">YouTube video se MP3 audio ka direct URL.</div></div>
+  <div class="ep" data-path="/api/ytmp4"><div class="path"><span>GET</span>/api/ytmp4</div><div class="desc">YouTube MP4 — best download URL + full format list.</div></div>
+  <div class="ep" data-path="/api/ttdl"><div class="path"><span>GET</span>/api/ttdl</div><div class="desc">TikTok video — bina watermark download links.</div></div>
 
   <h2>Search</h2>
-  <div class="ep"><div class="path"><span>GET</span>/api/search</div><div class="desc">Web search via DuckDuckGo.</div><div class="params">Params: <code>q</code></div></div>
-  <div class="ep"><div class="path"><span>GET</span>/api/ytsearch</div><div class="desc">Search YouTube videos by keyword.</div><div class="params">Params: <code>q</code></div></div>
-  <div class="ep"><div class="path"><span>GET</span>/api/gimage</div><div class="desc">Image search — get image URLs by keyword.</div><div class="params">Params: <code>q</code></div></div>
+  <div class="ep" data-path="/api/search"><div class="path"><span>GET</span>/api/search</div><div class="desc">Web search via DuckDuckGo.</div></div>
+  <div class="ep" data-path="/api/ytsearch"><div class="path"><span>GET</span>/api/ytsearch</div><div class="desc">Search YouTube videos by keyword.</div></div>
+  <div class="ep" data-path="/api/gimage"><div class="path"><span>GET</span>/api/gimage</div><div class="desc">Image search — keyword se image URLs.</div></div>
 
   <h2>Lookup</h2>
-  <div class="ep"><div class="path"><span>GET</span>/api/githubstalk</div><div class="desc">Public info for a GitHub username.</div><div class="params">Params: <code>username</code></div></div>
-  <div class="ep"><div class="path"><span>GET</span>/api/weather</div><div class="desc">Current weather for any city.</div><div class="params">Params: <code>city</code> (or <code>kota</code>)</div></div>
+  <div class="ep" data-path="/api/githubstalk"><div class="path"><span>GET</span>/api/githubstalk</div><div class="desc">Public info for a GitHub username.</div></div>
+  <div class="ep" data-path="/api/weather"><div class="path"><span>GET</span>/api/weather</div><div class="desc">Current weather for any city.</div></div>
 
   <h2>Tools &amp; Fun</h2>
-  <div class="ep"><div class="path"><span>GET</span>/api/qrcode</div><div class="desc">Generate a QR code PNG image. Alias: <code>/api/qrcodegenerator</code></div><div class="params">Params: <code>text</code> — returns image/png</div></div>
-  <div class="ep"><div class="path"><span>GET</span>/api/ssweb</div><div class="desc">Full-page screenshot of a website.</div><div class="params">Params: <code>url</code> — returns an image</div></div>
-  <div class="ep"><div class="path"><span>GET</span>/api/meme</div><div class="desc">Random memes. Alias: <code>/api/randommeme</code></div><div class="params">Params: <code>count</code> (optional, 1–25)</div></div>
-  <div class="ep"><div class="path"><span>GET</span>/api/fact</div><div class="desc">A random fun fact. Alias: <code>/api/tahukahkamu</code></div><div class="params">Params: none</div></div>
-  <div class="ep"><div class="path"><span>GET</span>/health</div><div class="desc">Health check.</div><div class="params">Params: none</div></div>
+  <div class="ep" data-path="/api/qrcode"><div class="path"><span>GET</span>/api/qrcode</div><div class="desc">QR code PNG image banayein. Alias: <code>/api/qrcodegenerator</code></div></div>
+  <div class="ep" data-path="/api/ssweb"><div class="path"><span>GET</span>/api/ssweb</div><div class="desc">Kisi bhi website ki full-page screenshot.</div></div>
+  <div class="ep" data-path="/api/meme"><div class="path"><span>GET</span>/api/meme</div><div class="desc">Random memes. Alias: <code>/api/randommeme</code></div></div>
+  <div class="ep" data-path="/api/fact"><div class="path"><span>GET</span>/api/fact</div><div class="desc">A random fun fact. Alias: <code>/api/tahukahkamu</code></div></div>
+  <div class="ep" data-path="/api/health"><div class="path"><span>GET</span>/api/health</div><div class="desc">Health check.</div></div>
 
   <footer>MANI MODE API v1.0.0 — Developer: Mani Mode</footer>
 </div>
+
+<script>
+var FIELDS = {
+  "/api/gemini":     [{k:"text", label:"apna sawal likhein", def:"Hello, who are you?"}],
+  "/api/gpt":        [{k:"q", label:"apna sawal likhein", def:"Hello"}],
+  "/api/translate":  [{k:"text", label:"jo translate karna hai", def:"Hello, how are you?"}, {k:"to", label:"language code (ur, en, hi)", def:"ur"}],
+  "/api/allmedia":   [{k:"url", label:"video ka link", def:"https://www.tiktok.com/@steve_here09/video/7501561344794053906"}],
+  "/api/download":   [{k:"url", label:"video ka link", def:"https://www.tiktok.com/@steve_here09/video/7501561344794053906"}],
+  "/api/ytdl":       [{k:"url", label:"YouTube link", def:"https://youtu.be/J0T5c7NWEzk"}],
+  "/api/ytmp3":      [{k:"url", label:"YouTube link", def:"https://youtu.be/J0T5c7NWEzk"}],
+  "/api/ytmp4":      [{k:"url", label:"YouTube link", def:"https://youtu.be/J0T5c7NWEzk"}],
+  "/api/ttdl":       [{k:"url", label:"TikTok link", def:"https://www.tiktok.com/@steve_here09/video/7501561344794053906"}],
+  "/api/search":     [{k:"q", label:"search likhein", def:"Mani Mode"}],
+  "/api/ytsearch":   [{k:"q", label:"search likhein", def:"free fire"}],
+  "/api/gimage":     [{k:"q", label:"image search likhein", def:"Free Fire"}],
+  "/api/githubstalk":[{k:"username", label:"GitHub username", def:"kingaura01"}],
+  "/api/weather":    [{k:"city", label:"sheher ka naam", def:"Karachi"}],
+  "/api/qrcode":     [{k:"text", label:"QR mein jo dalna hai", def:"Mani Mode"}],
+  "/api/ssweb":      [{k:"url", label:"website ka link", def:"https://google.com"}],
+  "/api/meme":       [{k:"count", label:"optional — kitne meme (1-25)", def:""}],
+  "/api/fact":       [],
+  "/api/health":     []
+};
+var API_PATH = {"/api/health": "/health"};
+
+function buildUrl(card) {
+  var path = card.getAttribute("data-path");
+  var real = API_PATH[path] || path;
+  var parts = [];
+  card.querySelectorAll("input[data-k]").forEach(function(inp) {
+    var v = inp.value.trim();
+    if (v) parts.push(encodeURIComponent(inp.getAttribute("data-k")) + "=" + encodeURIComponent(v));
+  });
+  return location.origin + real + (parts.length ? "?" + parts.join("&") : "");
+}
+
+document.querySelectorAll(".ep").forEach(function(card) {
+  var path = card.getAttribute("data-path");
+  var fields = FIELDS[path] || [];
+  var box = document.createElement("div");
+  box.className = "try";
+  fields.forEach(function(f) {
+    var lab = document.createElement("label");
+    lab.textContent = f.k;
+    var inp = document.createElement("input");
+    inp.setAttribute("data-k", f.k);
+    inp.placeholder = f.label;
+    inp.value = f.def || "";
+    box.appendChild(lab);
+    box.appendChild(inp);
+  });
+  var row = document.createElement("div");
+  row.className = "row";
+  var btn = document.createElement("button");
+  btn.className = "getbtn";
+  btn.textContent = "GET →";
+  var cp = document.createElement("button");
+  cp.className = "copybtn";
+  cp.textContent = "Copy URL";
+  row.appendChild(btn);
+  row.appendChild(cp);
+  box.appendChild(row);
+  var prev = document.createElement("div");
+  prev.className = "url";
+  box.appendChild(prev);
+  card.appendChild(box);
+
+  function refresh() { prev.textContent = buildUrl(card); }
+  box.querySelectorAll("input").forEach(function(inp) { inp.addEventListener("input", refresh); });
+  btn.addEventListener("click", function() { window.open(buildUrl(card), "_blank"); });
+  cp.addEventListener("click", function() {
+    var u = buildUrl(card);
+    if (navigator.clipboard) { navigator.clipboard.writeText(u).then(function(){ cp.textContent = "Copied ✓"; setTimeout(function(){ cp.textContent = "Copy URL"; }, 1500); }); }
+  });
+  refresh();
+});
+</script>
 </body>
 </html>
