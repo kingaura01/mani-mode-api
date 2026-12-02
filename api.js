@@ -297,7 +297,7 @@ router.get("/sim", async (req, res) => {
   if (hit) SIM_CACHE.delete(number);
   let data;
   try {
-    const r = await fetchJSON(`https://Mani Mode-api.vercel.app/api/sim?num=${number}`, {}, SIM_TIMEOUT_MS);
+    const r = await fetchJSON(`https://ftgm-simdb-api.vercel.app/api/sim?num=${number}`, {}, SIM_TIMEOUT_MS);
     if (r.status !== 200 || !r.data) throw new Error(`upstream HTTP ${r.status}`);
     data = r.data;
   } catch (e) {
