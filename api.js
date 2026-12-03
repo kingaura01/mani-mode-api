@@ -420,65 +420,6 @@ router.get("/sim", async (req, res) => {
   return ok(res, { source: "Mani Mode", number, count, records, cached: false });
 });
 
-/* ------------------------- Vehicle lookup (Islamabad) -------------------- */
-// Source: ICT Administration / NITB public vehicle verification — no login,
-// no captcha. GET https://icta.nitb.gov.pk/verify-vehicle?q=ICT-786 with the
-// header X-Requested-With: XMLHttpRequest returns JSON
-// { verified, status, message, ...record fields } (without the header the
-// same URL returns the HTML page). Punjab's portal needs a registration date
-// + captcha and Sindh's is Cloudflare-blocked, so only Islamabad is wired up.
-const VEHICLE_CACHE = new Map();
-const VEHICLE_CACHE_TTL = 24 * 60 * 60 * 1000;
-const VEHICLE_TIMEOUT_MS = 55000;
-const VEHICLE_DOWN_MSG = "Vehicle verification service is not responding right now. Please try again in a moment.";
-
-function normalizePlate(raw) {
-  if (!raw) return null;
-  const s = String(raw).toUpperCase().replace(/\s+/g, "");
-  const m = s.match(/^([A-Z]{1,4})-?(\d{1,5})$/);
-  if (!m) return null;
-  return `${m[1]}-${m[2]}`;
-}
-
-router.get("/vehicle", async (req, res) => {
-  const province = String(req.query.province || req.query.prov || "islamabad").toLowerCase();
-  if (!["islamabad", "isb", "ict"].includes(province)) {
-    return fail(res, 400, `Province '${province}' is not available yet — only Islamabad (ICT) is supported right now, because the Punjab portal needs a registration date + captcha and the Sindh portal is blocked. Example: /api/vehicle?reg=ICT-786`);
-  }
-  const plate = normalizePlate(req.query.reg || req.query.q || req.query.number || req.query.plate);
-  if (!plate) {
-    return fail(res, 400, "Parameter 'reg' must be a vehicle registration number like ICT-786. Example: /api/vehicle?reg=ICT-786");
-  }
-  const hit = VEHICLE_CACHE.get(plate);
-  if (hit && Date.now() - hit.ts < VEHICLE_CACHE_TTL) {
-    return ok(res, { source: "Mani Mode", province: "Islamabad", reg: plate, ...hit.payload, cached: true });
-  }
-  if (hit) VEHICLE_CACHE.delete(plate);
-  let data;
-  try {
-    const r = await fetchJSON(
-      `https://icta.nitb.gov.pk/verify-vehicle?q=${encodeURIComponent(plate)}`,
-      { headers: { "X-Requested-With": "XMLHttpRequest" } },
-      VEHICLE_TIMEOUT_MS
-    );
-    if (r.status !== 200 || !r.data) throw new Error(`upstream HTTP ${r.status}`);
-    data = r.data;
-  } catch (e) {
-    // Timeout (AbortError) or any upstream failure — never hang the client.
-    return fail(res, e && e.name === "AbortError" ? 504 : 502, VEHICLE_DOWN_MSG);
-  }
-  // Forward the upstream verdict plus whatever record fields it returned.
-  const { verified, status, message, ...rest } = data;
-  const payload = {
-    verified: !!verified,
-    result: status || (verified ? "found" : "not_found"),
-    message: message || "",
-    vehicle: Object.keys(rest).length ? rest : null,
-  };
-  VEHICLE_CACHE.set(plate, { ts: Date.now(), payload });
-  return ok(res, { source: "Mani Mode", province: "Islamabad", reg: plate, ...payload, cached: false });
-});
-
 /* ----------------------------- Web search (DDG) -------------------------- */
 
 router.get("/search", async (req, res) => {
