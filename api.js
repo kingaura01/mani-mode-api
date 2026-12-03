@@ -1,5 +1,16 @@
 const express = require("express");
 const router = express.Router();
+
+// CORS — this API is free and open by design, so any website or app may
+// call it from a browser, including tool pages opened as local files
+// (their origin is "null", which still needs this header to read replies).
+router.use((req, res, next) => {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  if (req.method === "OPTIONS") return res.sendStatus(204);
+  return next();
+});
 const QRCode = require("qrcode");
 const yts = require("yt-search");
 const ytdl = require("@distube/ytdl-core");
