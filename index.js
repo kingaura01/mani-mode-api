@@ -29,6 +29,12 @@ app.use("/api", (_req, res) => {
   res.status(404).json({ status: false, Developer: DEVELOPER, error: "Endpoint not found. See the docs homepage for the full list." });
 });
 
-app.listen(PORT, () => {
-  console.log(`${SERVICE} v${VERSION} running on port ${PORT}`);
-});
+// On Vercel the app is used as a serverless function (no listen);
+// locally and on Railway it listens as a normal server.
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`${SERVICE} v${VERSION} running on port ${PORT}`);
+  });
+}
+
+module.exports = app;
