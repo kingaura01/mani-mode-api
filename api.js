@@ -81,12 +81,18 @@ async function allMediaSaver(mediaUrl) {
 }
 
 // Best downloadable video format: mp4 preferred, audio included preferred,
-// then the largest height.
+// then the largest height. Audio-only entries (e.g. a photo post's music
+// track, which has no height and no video codec) are NOT videos and are
+// excluded, so they never get mislabeled as a video download.
 function pickBestVideoFormat(formats) {
   const withUrl = (formats || []).filter((f) => f && f.url);
   if (!withUrl.length) return null;
-  const mp4 = withUrl.filter((f) => String(f.ext || "").toLowerCase() === "mp4");
-  let pool = mp4.length ? mp4 : withUrl;
+  const realVideo = withUrl.filter(
+    (f) => Number(f.height) > 0 || (f.vcodec && String(f.vcodec).toLowerCase() !== "none")
+  );
+  if (!realVideo.length) return null;
+  const mp4 = realVideo.filter((f) => String(f.ext || "").toLowerCase() === "mp4");
+  let pool = mp4.length ? mp4 : realVideo;
   const withAudio = pool.filter((f) => f.hasAudio);
   if (withAudio.length) pool = withAudio;
   return pool.slice().sort((a, b) => (b.height || 0) - (a.height || 0))[0];
@@ -640,50 +646,59 @@ router.get("/ytmp4", async (req, res) => {
 });
 
 /* ----------------------------- TikTok download --------------------------- */
-// Tries the AllMediaSaver worker first, falls back to tikwm.
+// Tries tikwm first (downloadable URLs), falls back to the AllMediaSaver worker.
 
 router.get("/ttdl", async (req, res) => {
   const url = req.query.url;
   if (!url) return fail(res, 400, "Parameter 'url' (TikTok link) is required.");
-  // Preferred: AllMediaSaver worker.
+  // Preferred: tikwm — its play URLs are directly downloadable, while the
+  // AllMediaSaver worker's TikTok format URLs often refuse downloads (403).
   try {
-    const r = await allMediaSaver(String(url));
-    const best = pickBestVideoFormat(r.formats);
-    if (best) {
-      return ok(res, {
-        result: {
-          title: r.title,
-          author: r.uploader,
-          cover: r.thumbnail,
-          no_watermark: best.url,
-          formats: r.formats,
-          music: pickAudioUrl(r),
-          duration: r.duration,
-          source: "allmediasaver",
-        },
-      });
+    const { status, data } = await fetchJSON(`https://www.tikwm.com/api/?url=${encodeURIComponent(url)}`);
+    if (status !== 200 || !data || data.code !== 0 || !data.data) {
+      throw new Error("TikTok fetch failed: " + ((data && data.msg) || "unknown error"));
     }
-    throw new Error("worker returned no video formats");
-  } catch (workerErr) {
-    // Fallback: tikwm.
+    const d = data.data;
+    const images = Array.isArray(d.images) ? d.images.filter((x) => typeof x === "string" && x) : [];
+    const isPhoto = images.length > 0;
+    return ok(res, {
+      result: {
+        title: d.title || "",
+        author: d.author ? d.author.nickname : "",
+        cover: d.cover,
+        // For photo posts tikwm's `play` is only the music track — never
+        // present it as a video. The photos themselves are in `images`.
+        no_watermark: isPhoto ? null : d.play,
+        watermark: isPhoto ? null : d.wmplay,
+        images,
+        type: isPhoto ? "photo" : "video",
+        music: d.music,
+        duration: d.duration,
+        source: "tikwm",
+      },
+    });
+  } catch (tikwmErr) {
+    // Fallback: AllMediaSaver worker.
     try {
-      const { status, data } = await fetchJSON(`https://www.tikwm.com/api/?url=${encodeURIComponent(url)}`);
-      if (status !== 200 || !data || data.code !== 0 || !data.data) {
-        return fail(res, 502, "TikTok fetch failed: " + ((data && data.msg) || "unknown error"));
+      const r = await allMediaSaver(String(url));
+      const best = pickBestVideoFormat(r.formats);
+      if (best) {
+        return ok(res, {
+          result: {
+            title: r.title,
+            author: r.uploader,
+            cover: r.thumbnail,
+            no_watermark: best.url,
+            formats: r.formats,
+            images: [],
+            type: "video",
+            music: pickAudioUrl(r),
+            duration: r.duration,
+            source: "allmediasaver",
+          },
+        });
       }
-      const d = data.data;
-      return ok(res, {
-        result: {
-          title: d.title || "",
-          author: d.author ? d.author.nickname : "",
-          cover: d.cover,
-          no_watermark: d.play,
-          watermark: d.wmplay,
-          music: d.music,
-          duration: d.duration,
-          source: "tikwm",
-        },
-      });
+      throw new Error("worker returned no video formats");
     } catch (e) {
       return fail(res, 502, "TikTok download failed: " + e.message);
     }
