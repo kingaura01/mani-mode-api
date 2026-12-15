@@ -247,18 +247,9 @@ router.get("/time", (req, res) => {
   } catch { return fail(res, 400, "Timezone sahi nahi hai. Example: Asia/Karachi"); }
 });
 
-// 24. Tools catalog — saare 46 tools ek jagah
-router.get("/list", async (req, res) => {
-  try {
-    const r = await fetch("https://manimode.site/api/tools");
-    const data = await r.json();
-    const tools = Array.isArray(data) ? data : (data.tools || data.result || []);
-    return ok(res, { count: tools.length, tools, website: "https://manimode.site/tools" });
-  } catch (e) { return fail(res, 502, "Tools list nahi mil saki: " + e.message); }
-});
 
 // Index of tools endpoints
-const ENDPOINTS = ["number-info?number=03001234567","link-checker?url=https://www.tiktok.com/@user/video/123","password?length=16","test-email?count=5","encode?text=Hello&type=base64","decode?text=SGVsbG8=&type=base64","hash?text=Hello","qr?text=ManiMode","word-count?text=Hello Mani Mode","slug?text=Mani Mode Tools","case?text=mani mode","calculator?expr=25*4+10","percentage?value=5000&percent=20","age?dob=2000-01-15","bmi?weight=70&height=175","unit?value=5&from=km&to=mile","seo-analyzer (POST html)","username?name=mani","random?min=1&max=100","uuid?count=3","color?hex=33d691","ip-info","time?tz=Asia/Karachi","list"];
+const ENDPOINTS = ["number-info?number=03001234567","link-checker?url=https://www.tiktok.com/@user/video/123","password?length=16","test-email?count=5","encode?text=Hello&type=base64","decode?text=SGVsbG8=&type=base64","hash?text=Hello","qr?text=ManiMode","word-count?text=Hello Mani Mode","slug?text=Mani Mode Tools","case?text=mani mode","calculator?expr=25*4+10","percentage?value=5000&percent=20","age?dob=2000-01-15","bmi?weight=70&height=175","unit?value=5&from=km&to=mile","seo-analyzer (POST html)","username?name=mani","random?min=1&max=100","uuid?count=3","color?hex=33d691","ip-info","time?tz=Asia/Karachi"];
 router.get("/", (req, res) => ok(res, { name: "Mani Mode Tools API", count: ENDPOINTS.length,
   endpoints: ENDPOINTS.map(e => "/api/tools/" + e), website: "https://manimode.site/tools" }));
 
