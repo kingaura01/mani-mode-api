@@ -2,6 +2,7 @@ const express = require("express");
 const path = require("path");
 const apiRoutes = require("./api");
 const toolsRoutes = require("./tools");
+const adminDataRoutes = require("./admin-data");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -25,6 +26,12 @@ app.get("/", (_req, res) => {
 app.get("/robots.txt", (_req, res) => {
   res.type("text/plain").send("User-agent: *\nAllow: /\nSitemap: https://mani-mode-api.vercel.app/\n");
 });
+
+// Admin panel — King apna data khud add/edit/delete kar sakta hai.
+app.get("/admin", (_req, res) => {
+  res.sendFile(path.join(__dirname, "admin.html"));
+});
+app.use("/api", adminDataRoutes);
 
 // Mani Mode Tools API — tools wale endpoints.
 app.use("/api/tools", toolsRoutes);

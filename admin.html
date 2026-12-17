@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>MANI MODE API — Admin Panel</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#05060d;color:#f3f4fb;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body:before{content:"";position:fixed;inset:0;background:radial-gradient(700px 420px at 18% 8%,rgba(139,123,255,.18),transparent 60%),radial-gradient(800px 500px at 88% 22%,rgba(84,211,255,.14),transparent 60%);pointer-events:none}
+.wrap{max-width:900px;margin:0 auto;padding:24px 16px 56px;position:relative}
+.logo{font-weight:900;font-size:28px;letter-spacing:-.02em}.logo span{background:linear-gradient(100deg,#a48bff,#54d3ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:#8d8fa6;margin:7px 0 24px;line-height:1.55}
+.card{border:1px solid rgba(255,255,255,.09);background:rgba(15,16,28,.92);border-radius:20px;padding:21px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+label{display:block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8d8fa6;margin:15px 0 6px}
+input,textarea{width:100%;background:#0a0b16;border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:12px;padding:13px 14px;font:inherit}
+textarea{min-height:130px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:14px}
+button{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:12px 20px;font-weight:800;min-height:44px}
+.primary{background:linear-gradient(100deg,#7c6cff,#54d3ff);color:#fff}.ghost{background:#1a1c2e;color:#fff;border:1px solid rgba(255,255,255,.14)}
+.danger{background:#3a0d14;color:#ff8fa3;border:1px solid rgba(255,23,68,.35)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.entry{border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.035);border-radius:16px;padding:16px;margin-top:14px}
+.entry h3{margin:0 0 4px}.key{color:#33d691;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+pre{white-space:pre-wrap;word-break:break-word;background:#0a0b16;border-radius:12px;padding:12px;color:#c9cdf5;max-height:220px;overflow:auto}
+.msg{margin-top:14px;font-weight:700;line-height:1.5}.ok{color:#33d691}.err{color:#ff8fa3}.hidden{display:none}
+a{color:#54d3ff}footer{color:#8d8fa6;text-align:center;margin-top:32px;font-size:13px}.hint{color:#8d8fa6;font-size:13px;line-height:1.55}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">MANI MODE <span>API</span></div>
+  <p class="sub">Admin Panel — apna data khud add, edit aur delete karein. Save karte hi data public API mein live ho jayega: <a href="/api/data">/api/data</a></p>
+
+  <section class="card" id="loginCard">
+    <h2>Admin Login</h2>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" placeholder="Admin password likhein">
+    <div class="row" style="margin-top:18px"><button class="primary" id="loginBtn">Login</button></div>
+    <div class="msg" id="loginMsg"></div>
+  </section>
+
+  <section id="panel" class="hidden">
+    <div class="card">
+      <div class="top"><h2 style="margin:0">Data Add / Edit Karein</h2><button class="ghost" id="logoutBtn">Logout</button></div>
+      <input id="entryId" type="hidden">
+      <label for="key">Key (API mein ye naam use hoga)</label>
+      <input id="key" placeholder="Example: my-data">
+      <p class="hint">Sirf choti English letters, numbers, - ya _ use karein. Phir link hoga: /api/data?key=my-data</p>
+      <label for="name">Name</label>
+      <input id="name" placeholder="Example: Meri Pehli API Data">
+      <label for="data">Data</label>
+      <textarea id="data" placeholder='Text likhein, ya JSON likhein. Example: {"city":"Karachi","price":500}'></textarea>
+      <div class="row" style="margin-top:18px">
+        <button class="primary" id="saveBtn">Save / Publish</button>
+        <button class="ghost" id="clearBtn">Clear</button>
+        <a href="/api/data" target="_blank" rel="noopener">Public API kholein</a>
+      </div>
+      <div class="msg" id="msg"></div>
+    </div>
+    <div class="card" style="margin-top:18px">
+      <h2 style="margin-top:0">Mera Data (<span id="count">0</span>)</h2>
+      <div id="list"></div>
+    </div>
+  </section>
+  <footer>Developed by Muhammad Suleman (Mani Mode)</footer>
+</div>
+<script>
+var entries=[], token=sessionStorage.getItem('maniApiAdminToken')||'';
+function $(id){return document.getElementById(id)}
+function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function setMsg(el,text,ok){el.textContent=text;el.className='msg '+(ok?'ok':'err')}
+function api(body){
+  return fetch('/api/admin-data',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify(body)})
+    .then(function(r){return r.json().then(function(d){if(!r.ok||d.status===false)throw new Error(d.error||'Request failed');return d.result})});
+}
+function render(){
+  $('count').textContent=entries.length;
+  $('list').innerHTML=entries.map(function(e,i){
+    var data=typeof e.data==='string'?e.data:JSON.stringify(e.data,null,2);
+    return '<div class="entry"><div class="key">'+esc(e.key)+'</div><h3>'+esc(e.name)+'</h3>'
+      +'<pre>'+esc(data)+'</pre>'
+      +'<p><a target="_blank" rel="noopener" href="/api/data?key='+encodeURIComponent(e.key)+'">/api/data?key='+esc(e.key)+'</a></p>'
+      +'<div class="row"><button class="ghost" onclick="editEntry('+i+')">Edit</button>'
+      +'<button class="danger" onclick="deleteEntry('+i+')">Delete</button></div></div>';
+  }).join('')||'<p class="hint">Abhi koi data add nahi hai. Upar form se pehla data add karein.</p>';
+}
+function load(){return api({action:'list'}).then(function(d){entries=d.entries||[];render()})}
+function showPanel(){$('loginCard').classList.add('hidden');$('panel').classList.remove('hidden');load().catch(function(e){setMsg($('msg'),e.message,false)})}
+window.editEntry=function(i){var e=entries[i];$('entryId').value=e.id;$('key').value=e.key;$('name').value=e.name;$('data').value=typeof e.data==='string'?e.data:JSON.stringify(e.data,null,2);window.scrollTo({top:0,behavior:'smooth'})};
+window.deleteEntry=function(i){
+  if(!confirm('Delete "'+entries[i].name+'"?'))return;
+  api({action:'delete',id:entries[i].id}).then(function(d){entries=d.entries;render();setMsg($('msg'),'Data delete ho gaya aur API update ho gayi.',true)})
+  .catch(function(e){setMsg($('msg'),e.message,false)});
+};
+$('clearBtn').onclick=function(){$('entryId').value='';$('key').value='';$('name').value='';$('data').value=''};
+$('saveBtn').onclick=function(){
+  var entry={id:$('entryId').value||undefined,key:$('key').value.trim(),name:$('name').value.trim(),data:$('data').value};
+  api({action:'save',entry:entry}).then(function(d){
+    entries=d.entries;render();$('clearBtn').click();
+    setMsg($('msg'),'Save ho gaya. API link: /api/data?key='+d.entry.key,true);
+  }).catch(function(e){setMsg($('msg'),e.message,false)});
+};
+$('loginBtn').onclick=function(){
+  fetch('/api/admin-data',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'login',password:$('password').value})})
+  .then(function(r){return r.json().then(function(d){if(!r.ok||d.status===false)throw new Error(d.error||'Login failed');return d.result})})
+  .then(function(d){token=d.token;sessionStorage.setItem('maniApiAdminToken',token);showPanel()})
+  .catch(function(e){setMsg($('loginMsg'),e.message,false)});
+};
+$('password').addEventListener('keydown',function(e){if(e.key==='Enter')$('loginBtn').click()});
+$('logoutBtn').onclick=function(){token='';sessionStorage.removeItem('maniApiAdminToken');location.reload()};
+if(token)showPanel();
+</script>
+</body>
+</html>

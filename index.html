@@ -85,6 +85,9 @@
   <div class="ep" data-path="/api/fact"><div class="path"><span>GET</span>/api/fact</div><div class="desc">A random fun fact. Alias: <code>/api/tahukahkamu</code></div></div>
   <div class="ep" data-path="/api/health"><div class="path"><span>GET</span>/api/health</div><div class="desc">Health check.</div></div>
 
+  <h2>My Data API</h2>
+  <div class="ep" data-path="/api/data"><div class="path"><span>GET</span>/api/data</div><div class="desc">Admin panel se add kiya gaya apna data. Key dein to sirf wohi data milega. Data add/edit/delete karne ke liye <a href="/admin" style="color:var(--blue)">Admin Panel</a> kholein.</div></div>
+
   <h2>Mani Mode Tools API</h2>
   <div class="ep" data-path="/api/tools/number-info"><div class="path"><span>GET</span>/api/tools/number-info</div><div class="desc">Pakistani number ka network (Jazz/Zong/Ufone/Telenor/SCOM) prefix se.</div></div>
   <div class="ep" data-path="/api/tools/link-checker"><div class="path"><span>GET</span>/api/tools/link-checker</div><div class="desc">CapCut / Instagram / TikTok link format aur ID check.</div></div>
@@ -133,7 +136,8 @@ var FIELDS = {
   "/api/ssweb":      [{k:"url", label:"website ka link", def:"https://google.com"}],
   "/api/meme":       [{k:"count", label:"optional — kitne meme (1-25)", def:""}],
   "/api/fact":       [],
-  "/api/health":     []
+  "/api/health":     [],
+  "/api/data":       [{k:"key", label:"optional — data ki key", def:""}]
 };
 var API_PATH = {"/api/health": "/health"};
 
