@@ -121,7 +121,7 @@ $('uploadBtn').onclick=async function(){
     try{
       // Browser-safe bundled client, apne hi domain se. CDN wala build
       // Node ka "crypto" mangta tha jo phone browser mein fail hota hai.
-      mod=await import('/admin/blob-client.js');
+      mod=await import('/admin/blob-client.mjs');
     }catch(importErr){
       // Fallback: choti file purane server route se bhej dein.
       if(f.size<=3.5*1024*1024){

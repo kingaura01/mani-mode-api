@@ -34,10 +34,10 @@ app.get("/admin", (_req, res) => {
 
 // Browser-safe bundled Blob upload client (no Node "crypto" import,
 // jo phone browser mein "Failed to resolve module specifier" deta tha).
-app.get("/admin/blob-client.js", (_req, res) => {
+app.get("/admin/blob-client.mjs", (_req, res) => {
   res.type("application/javascript");
   res.setHeader("Cache-Control", "public, max-age=86400");
-  res.sendFile(path.join(__dirname, "blob-client.js"));
+  res.sendFile(path.join(__dirname, "blob-client.mjs"));
 });
 app.use("/api", adminDataRoutes);
 
