@@ -35,33 +35,6 @@ router.get("/number-info", (req, res) => {
   return ok(res, { number: v, prefix: "0" + prefix, network: net ? net.name : "Unknown", note: "Prefix based info hai; number port ho chuka ho to asal network mukhtalif ho sakta hai." });
 });
 
-// 1b. SIM Info — enhanced number details (number se hi, koi personal data nahi)
-router.get("/sim-info", (req, res) => {
-  let v = String(q(req, "number") || "").replace(/[\s\-()]/g, "");
-  if (!v) return fail(res, 400, "Parameter 'number' is required. Example: /api/tools/sim-info?number=03001234567");
-  if (v.startsWith("+92")) v = "0" + v.slice(3);
-  else if (v.startsWith("92") && v.length === 12) v = "0" + v.slice(2);
-  const valid = /^03\d{9}$/.test(v);
-  if (!valid) return ok(res, { valid: false, number: v, note: "Ye sahi Pakistani mobile number nahi hai. Format: 03XX-XXXXXXX" });
-  const prefix = parseInt(v.slice(1, 4), 10);
-  const net = NETWORKS.find(n => prefix >= n.from && prefix <= n.to);
-  const intl = "+92" + v.slice(1);
-  return ok(res, {
-    valid: true,
-    number: v,
-    formatted: v.slice(0, 4) + "-" + v.slice(4),
-    international: intl,
-    country: "Pakistan",
-    countryCode: "+92",
-    prefix: "0" + prefix,
-    network: net ? net.name : "Unknown",
-    type: "Mobile",
-    whatsapp: "https://wa.me/" + intl.slice(1),
-    call: "tel:" + intl,
-    note: "Network prefix based hai; number port ho chuka ho to asal network mukhtalif ho sakta hai. Owner name/CNIC/address is API mein nahi milta."
-  });
-});
-
 // 2. Link Checker — CapCut / Instagram / TikTok link format + ID parse (no scraping)
 router.get("/link-checker", (req, res) => {
   const url = String(q(req, "url") || "");
@@ -276,7 +249,7 @@ router.get("/time", (req, res) => {
 
 
 // Index of tools endpoints
-const ENDPOINTS = ["number-info?number=03001234567","sim-info?number=03001234567","link-checker?url=https://www.tiktok.com/@user/video/123","password?length=16","test-email?count=5","encode?text=Hello&type=base64","decode?text=SGVsbG8=&type=base64","hash?text=Hello","qr?text=ManiMode","word-count?text=Hello Mani Mode","slug?text=Mani Mode Tools","case?text=mani mode","calculator?expr=25*4+10","percentage?value=5000&percent=20","age?dob=2000-01-15","bmi?weight=70&height=175","unit?value=5&from=km&to=mile","seo-analyzer (POST html)","username?name=mani","random?min=1&max=100","uuid?count=3","color?hex=33d691","ip-info","time?tz=Asia/Karachi"];
+const ENDPOINTS = ["number-info?number=03001234567","link-checker?url=https://www.tiktok.com/@user/video/123","password?length=16","test-email?count=5","encode?text=Hello&type=base64","decode?text=SGVsbG8=&type=base64","hash?text=Hello","qr?text=ManiMode","word-count?text=Hello Mani Mode","slug?text=Mani Mode Tools","case?text=mani mode","calculator?expr=25*4+10","percentage?value=5000&percent=20","age?dob=2000-01-15","bmi?weight=70&height=175","unit?value=5&from=km&to=mile","seo-analyzer (POST html)","username?name=mani","random?min=1&max=100","uuid?count=3","color?hex=33d691","ip-info","time?tz=Asia/Karachi"];
 router.get("/", (req, res) => ok(res, { name: "Mani Mode Tools API", count: ENDPOINTS.length,
   endpoints: ENDPOINTS.map(e => "/api/tools/" + e), website: "https://manimode.site/tools" }));
 
