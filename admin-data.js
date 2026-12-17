@@ -30,10 +30,17 @@ async function blobClient() {
 async function readEntries() {
   if (!process.env.BLOB_READ_WRITE_TOKEN) return [];
   const { list } = await blobClient();
-  const { blobs } = await list({ prefix: PATHNAME, limit: 1 });
-  const blob = blobs.find((b) => b.pathname === PATHNAME);
+  const [a, b] = await Promise.all([
+    list({ prefix: "mani-mode-api/admin-data/", limit: 100 }),
+    list({ prefix: PATHNAME, limit: 1 }),
+  ]);
+  const blobs = [...a.blobs, ...b.blobs].sort(
+    (x, y) => new Date(y.uploadedAt) - new Date(x.uploadedAt)
+  );
+  const blob = blobs[0];
   if (!blob) return [];
-  const response = await fetch(blob.url + "?v=" + Date.now(), { cache: "no-store",
+  const response = await fetch(blob.url + "?v=" + Date.now(), {
+    cache: "no-store",
     headers: { authorization: "Bearer " + process.env.BLOB_READ_WRITE_TOKEN },
   });
   if (!response.ok) throw new Error("Data storage read nahi ho saka.");
@@ -45,17 +52,19 @@ async function writeEntries(entries) {
   if (!process.env.BLOB_READ_WRITE_TOKEN) {
     throw new Error("Data storage abhi connect nahi hai.");
   }
-  const { put } = await blobClient();
+  const { put, list, del } = await blobClient();
+  // Versioned pathname har dafa, taake purani cached list na aye.
+  const pathname = "mani-mode-api/admin-data/admin-data-" + Date.now() + ".json";
   await put(
-    PATHNAME,
+    pathname,
     JSON.stringify({ entries, updatedAt: new Date().toISOString() }),
-    {
-      access: "private",
-      allowOverwrite: true,
-      contentType: "application/json",
-      cacheControlMaxAge: 60,
-    }
+    { access: "private", contentType: "application/json", cacheControlMaxAge: 60 }
   );
+  try {
+    const { blobs } = await list({ prefix: "mani-mode-api/admin-data/", limit: 100 });
+    const old = blobs.filter((item) => item.pathname !== pathname);
+    if (old.length) await del(old.map((item) => item.url));
+  } catch {}
 }
 
 function adminPassword() {
