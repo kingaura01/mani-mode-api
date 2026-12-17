@@ -100,9 +100,12 @@ function passwordOk(password) {
   const wanted = Buffer.from(expected);
   return given.length === wanted.length && crypto.timingSafeEqual(given, wanted);
 }
-function requireAdmin(req, res) {
+function requestToken(req) {
   const auth = req.headers.authorization || "";
-  const token = auth.startsWith("Bearer ") ? auth.slice(7) : (req.body || {}).token;
+  return auth.startsWith("Bearer ") ? auth.slice(7) : ((req.body || {}).token || req.query.token || "");
+}
+function requireAdmin(req, res) {
+  const token = requestToken(req);
   if (!validToken(token)) {
     fail(res, 401, "Login required. Pehle admin panel se login karein.");
     return false;
@@ -141,28 +144,35 @@ function cleanEntry(input, existing) {
   };
 }
 
-// Public data endpoint — same response format as the tools API.
+function publicEntry(entry) {
+  const copy = JSON.parse(JSON.stringify(entry));
+  if (copy.data && typeof copy.data === "object") delete copy.data.blobPathname;
+  return copy;
+}
+// Private data endpoint — admin login required, koi public data nahi.
 router.get("/data", cors, async (req, res) => {
+  if (!validToken(requestToken(req))) return fail(res, 401, "Login required. Pehle admin panel se login karein.");
   try {
     const entries = await readEntries();
     const key = cleanKey(req.query.key);
     if (key) {
       const entry = entries.find((item) => item.key === key);
       if (!entry) return fail(res, 404, "Is key ka data nahi mila: " + key);
-      return ok(res, { entry });
+      return ok(res, { entry: publicEntry(entry) });
     }
-    return ok(res, { count: entries.length, entries });
+    return ok(res, { count: entries.length, entries: entries.map(publicEntry) });
   } catch (error) {
     return fail(res, 500, error.message || "Data read nahi ho saka.");
   }
 });
 router.get("/data/:key", cors, async (req, res) => {
+  if (!validToken(requestToken(req))) return fail(res, 401, "Login required. Pehle admin panel se login karein.");
   try {
     const entries = await readEntries();
     const key = cleanKey(req.params.key);
     const entry = entries.find((item) => item.key === key);
     if (!entry) return fail(res, 404, "Is key ka data nahi mila: " + key);
-    return ok(res, { entry });
+    return ok(res, { entry: publicEntry(entry) });
   } catch (error) {
     return fail(res, 500, error.message || "Data read nahi ho saka.");
   }
@@ -352,8 +362,9 @@ router.post("/admin-upload", cors, express.raw({ type: "*/*", limit: "4mb" }), a
     return fail(res, 400, error.message || "Upload failed");
   }
 });
-// Public file link — private blob ko apne domain se serve karta hai.
+// Private file link — admin login required.
 router.get("/file/:key", cors, async (req, res) => {
+  if (!validToken(requestToken(req))) return fail(res, 401, "Login required. Pehle admin panel se login karein.");
   try {
     const entries = await readEntries();
     const entry = entries.find((item) => item.key === cleanKey(req.params.key));
@@ -375,4 +386,7 @@ router.options("/admin-upload", cors);
 router.options("/data", cors);
 router.options("/admin-data", cors);
 
+router.readEntries = readEntries;
+router.validToken = validToken;
+router.requestToken = requestToken;
 module.exports = router;

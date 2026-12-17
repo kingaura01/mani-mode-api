@@ -33,10 +33,19 @@ a{color:#54d3ff}footer{color:#8d8fa6;text-align:center;margin-top:32px;font-size
 <body>
 <div class="wrap">
   <div class="logo">MANI MODE <span>API</span></div>
-  <p class="sub">Data Checker — API ka data yahan se nikalein aur check karein. Search karein, entry par tap karein, poora data saaf nazar ayega. Data add karne ke liye <a href="/admin">Admin Panel</a> kholein.</p>
+  <p class="sub">Data Checker — ye data private hai, pehle admin password se login karein. Search karein, entry par tap karein, poora data saaf nazar ayega. Data add karne ke liye <a href="/admin">Admin Panel</a> kholein.</p>
 
-  <section class="card">
-    <div class="top"><h2 style="margin:0">Mera Data (<span id="count">0</span>)</h2><button class="ghost" id="refreshBtn">Refresh</button></div>
+  <section class="card" id="loginCard">
+    <h2 style="margin:0">Login Karein</h2>
+    <p class="hint">Ye data private hai. Baghair login ke kuch show nahi hoga.</p>
+    <label for="password">Admin Password</label>
+    <input id="password" type="password" autocomplete="current-password" placeholder="Apna admin password likhein">
+    <div class="row" style="margin-top:16px"><button class="primary" id="loginBtn">Login</button></div>
+    <div class="msg" id="loginMsg"></div>
+  </section>
+
+  <section class="card hidden" id="dataCard">
+    <div class="top"><h2 style="margin:0">Mera Data (<span id="count">0</span>)</h2><span class="row"><button class="ghost" id="refreshBtn">Refresh</button><button class="ghost" id="logoutBtn">Logout</button></span></div>
     <label for="search">Search — key, naam ya number likhein</label>
     <input id="search" type="search" placeholder="Example: zong12, file ka naam, ya number">
     <div class="msg" id="msg">Data load ho raha hai…</div>
@@ -45,13 +54,14 @@ a{color:#54d3ff}footer{color:#8d8fa6;text-align:center;margin-top:32px;font-size
   <footer>Developed by Muhammad Suleman (Mani Mode)</footer>
 </div>
 <script>
-var entries=[], openKey='';
+var entries=[], openKey='', token=sessionStorage.getItem('maniApiAdminToken')||'';
 function $(id){return document.getElementById(id)}
 function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function fmtSize(n){n=Number(n)||0;if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';if(n<1073741824)return (n/1048576).toFixed(1)+' MB';return (n/1073741824).toFixed(2)+' GB'}
 function fmtDate(s){try{return new Date(s).toLocaleString()}catch(e){return s||''}}
 function isFile(e){return e&&e.data&&typeof e.data==='object'&&e.data.type==='file'}
-function dataLink(e){return location.origin+'/api/data?key='+encodeURIComponent(e.key)}
+function withToken(u){return u+(u.indexOf('?')>-1?'&':'?')+'token='+encodeURIComponent(token)}
+function dataLink(e){return withToken(location.origin+'/api/data?key='+encodeURIComponent(e.key))}
 function pretty(v){
   if(v===null||v===undefined)return '<span class="meta">—</span>';
   if(typeof v==='string')return esc(v);
@@ -63,7 +73,7 @@ function pretty(v){
   var rows=Object.keys(v).filter(function(k){return k!=='blobPathname'}).map(function(k){
     var val=v[k];
     if(k==='size'&&typeof val==='number')val=fmtSize(val)+' ('+val+' bytes)';
-    if((k==='url'||k==='download')&&typeof val==='string')return '<tr><td class="k">'+esc(k)+'</td><td><a href="'+esc(val)+'" target="_blank" rel="noopener">'+esc(val)+'</a></td></tr>';
+    if((k==='url'||k==='download')&&typeof val==='string')return '<tr><td class="k">'+esc(k)+'</td><td><a href="'+esc(withToken(val))+'" target="_blank" rel="noopener">'+esc(val)+'</a></td></tr>';
     return '<tr><td class="k">'+esc(k)+'</td><td>'+pretty(val)+'</td></tr>';
   }).join('');
   return '<table>'+rows+'</table>';
@@ -79,8 +89,8 @@ function detailHtml(e){
   h+='<button class="ghost" data-copy="'+esc(dataLink(e))+'">Copy Link</button>';
   h+='<a href="'+esc(dataLink(e))+'" target="_blank" rel="noopener"><button class="ghost" type="button">API Link Kholein</button></a>';
   if(isFile(e)){
-    h+='<a href="'+esc(e.data.url)+'" target="_blank" rel="noopener"><button class="primary" type="button">File Kholein / Download</button></a>';
-    h+='<button class="ghost" data-copy="'+esc(e.data.url)+'">Copy File Link</button>';
+    h+='<a href="'+esc(withToken(e.data.url))+'" target="_blank" rel="noopener"><button class="primary" type="button">File Kholein / Download</button></a>';
+    h+='<button class="ghost" data-copy="'+esc(withToken(e.data.url))+'">Copy File Link</button>';
   }
   h+='</div></div>';
   return h;
@@ -104,15 +114,29 @@ function render(){
       +'</div>';
   }).join('');
 }
+function showData(){$('loginCard').classList.add('hidden');$('dataCard').classList.remove('hidden')}
+function showLogin(msg){token='';sessionStorage.removeItem('maniApiAdminToken');entries=[];$('list').innerHTML='';$('count').textContent='0';$('dataCard').classList.add('hidden');$('loginCard').classList.remove('hidden');if(msg){$('loginMsg').textContent=msg;$('loginMsg').className='msg err'}}
 function load(){
+  if(!token){showLogin();return}
   $('msg').textContent='Data load ho raha hai…';$('msg').className='msg';
-  fetch('/api/data?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+  fetch('/api/data?v='+Date.now(),{cache:'no-store',headers:{authorization:'Bearer '+token}}).then(function(r){return r.json().then(function(j){if(r.status===401){showLogin('Login khatam ho gaya, dobara login karein.');throw new Error('Login required')}return j})}).then(function(j){
     if(!j.status)throw new Error(j.error||'Data load nahi hua');
     entries=(j.result&&j.result.entries)||[];
     $('msg').textContent=entries.length?entries.length+' entries mil gayi hain. Entry par tap karke poora data dekhein.':'Abhi data khali hai.';
     $('msg').className='msg ok';render();
   }).catch(function(err){$('msg').textContent='Masla: '+err.message;$('msg').className='msg err'});
 }
+$('loginBtn').addEventListener('click',function(){
+  var pw=$('password').value;if(!pw){$('loginMsg').textContent='Password likhein.';$('loginMsg').className='msg err';return}
+  $('loginMsg').textContent='Login ho raha hai…';$('loginMsg').className='msg';
+  fetch('/api/admin-data',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'login',password:pw})})
+  .then(function(r){return r.json()}).then(function(j){
+    if(!j.status)throw new Error(j.error||'Login nahi hua');
+    token=j.result.token;sessionStorage.setItem('maniApiAdminToken',token);$('password').value='';showData();load();
+  }).catch(function(err){$('loginMsg').textContent='Masla: '+err.message;$('loginMsg').className='msg err'});
+});
+$('password').addEventListener('keydown',function(ev){if(ev.key==='Enter')$('loginBtn').click()});
+$('logoutBtn').addEventListener('click',function(){showLogin()});
 $('search').addEventListener('input',render);
 $('refreshBtn').addEventListener('click',load);
 $('list').addEventListener('click',function(ev){
@@ -129,7 +153,7 @@ $('list').addEventListener('click',function(ev){
   var key=card.getAttribute('data-key');
   openKey=(openKey===key)?'':key;render();
 });
-load();
+if(token){showData();load()}else{showLogin()}
 </script>
 </body>
 </html>

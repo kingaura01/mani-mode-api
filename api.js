@@ -12,6 +12,7 @@ router.use((req, res, next) => {
   return next();
 });
 const QRCode = require("qrcode");
+const adminData = require("./admin-data");
 const yts = require("yt-search");
 const ytdl = require("@distube/ytdl-core");
 
@@ -387,11 +388,61 @@ async function fetchWasifSim(number) {
   return records;
 }
 
+// Uploaded (admin) data lookup in the OLD /api/sim format. Private:
+// sirf admin login token ke saath chalta hai, baghair login ke uploaded
+// data kabhi show nahi hota. .accdb jaisi binary file ke andar ke records
+// server par parse nahi hote — entry file/key se milti hai, andar ka data
+// invent nahi kiya jata.
+async function uploadedSimLookup(req, number) {
+  const token = adminData.requestToken(req);
+  if (!adminData.validToken(token)) return null;
+  let entries;
+  try { entries = await adminData.readEntries(); } catch { return null; }
+  const keyQuery = String(req.query.key || req.query.q || "").trim().toLowerCase();
+  const variants = number ? [number, "0" + number, "92" + number, "+92" + number] : [];
+  const entry = entries.find((item) => {
+    if (keyQuery && (item.key === keyQuery || item.name.toLowerCase() === keyQuery)) return true;
+    if (!number) return false;
+    if (item.key === number || item.key === "0" + number) return true;
+    const data = item.data && typeof item.data === "object" ? { ...item.data } : item.data;
+    if (data && typeof data === "object") { delete data.blobPathname; delete data.url; delete data.download; }
+    const hay = JSON.stringify(data || "").replace(/\D/g, " ");
+    return variants.some((v) => hay.split(/\s+/).includes(v.replace(/\D/g, "")));
+  });
+  if (!entry) return null;
+  let records = null;
+  const d = entry.data;
+  if (d && Array.isArray(d.records)) records = d.records.map(mapSimRecord).filter(Boolean);
+  if (!records || !records.length) {
+    records = [{
+      name: entry.name || "",
+      mobile: number ? "0" + number : "",
+      cnic: (d && (d.cnic || d.CNIC)) || "",
+      address: (d && (d.address || d.url || d.download)) || (typeof d === "string" ? d.slice(0, 500) : ""),
+      network: (d && (d.network || d.operator)) || "",
+    }];
+  }
+  return { source: "Mani Mode", number: number || keyQuery, count: records.length, records, cached: false };
+}
+
 router.get("/sim", async (req, res) => {
   const number = normalizeSimNumber(req.query.num);
+  const keyQuery = String(req.query.key || req.query.q || "").trim();
+  if (!number && keyQuery) {
+    // Uploaded-data key lookup — private, login required.
+    if (!adminData.validToken(adminData.requestToken(req))) {
+      return fail(res, 401, "Login required. Pehle admin panel se login karein.");
+    }
+    const uploaded = await uploadedSimLookup(req, null);
+    if (uploaded) return ok(res, uploaded);
+    return fail(res, 404, "Is key ka data nahi mila: " + keyQuery.toLowerCase());
+  }
   if (!number) {
     return fail(res, 400, "Parameter 'num' must be a Pakistani mobile number: 03XXXXXXXXX, 923XXXXXXXXX or 3XXXXXXXXX. Example: /api/sim?num=3034992121");
   }
+  // Authenticated: pehle apna uploaded data, phir purani sources.
+  const uploaded = await uploadedSimLookup(req, number);
+  if (uploaded) return ok(res, uploaded);
   const hit = SIM_CACHE.get(number);
   if (hit && Date.now() - hit.ts < SIM_CACHE_TTL) {
     return ok(res, { source: "Mani Mode", number, count: hit.count, records: hit.records, cached: true });
