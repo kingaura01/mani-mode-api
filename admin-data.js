@@ -33,7 +33,7 @@ async function readEntries() {
   const { blobs } = await list({ prefix: PATHNAME, limit: 1 });
   const blob = blobs.find((b) => b.pathname === PATHNAME);
   if (!blob) return [];
-  const response = await fetch(blob.url, {
+  const response = await fetch(blob.url + "?v=" + Date.now(), { cache: "no-store",
     headers: { authorization: "Bearer " + process.env.BLOB_READ_WRITE_TOKEN },
   });
   if (!response.ok) throw new Error("Data storage read nahi ho saka.");
@@ -283,7 +283,7 @@ router.get("/file/:key", cors, async (req, res) => {
     const { blobs } = await list({ prefix: entry.data.blobPathname, limit: 1 });
     const blob = blobs.find((b) => b.pathname === entry.data.blobPathname);
     if (!blob) return fail(res, 404, "File storage mein nahi mili.");
-    const response = await fetch(blob.url, { headers: { authorization: "Bearer " + process.env.BLOB_READ_WRITE_TOKEN } });
+    const response = await fetch(blob.url + "?v=" + Date.now(), { cache: "no-store", headers: { authorization: "Bearer " + process.env.BLOB_READ_WRITE_TOKEN } });
     if (!response.ok) return fail(res, 502, "File read nahi ho saki.");
     const buffer = Buffer.from(await response.arrayBuffer());
     res.setHeader("Content-Type", entry.data.contentType || "application/octet-stream");
