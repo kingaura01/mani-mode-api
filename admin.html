@@ -59,7 +59,7 @@ a{color:#54d3ff}footer{color:#8d8fa6;text-align:center;margin-top:32px;font-size
     </div>
     <div class="card" style="margin-top:18px">
       <h2 style="margin-top:0">File Upload Karein</h2>
-      <p class="hint">Image, ZIP, APK, PDF, JSON, text — jo file upload karein ge wo seedha API data mein add ho jayegi aur uska public link ban jayega. Limit: 4 MB. JSON file mein entries hon to wo bhi API mein add ho jayengi.</p>
+      <p class="hint">Image, ZIP, APK, PDF, JSON, text — jo file upload karein ge wo seedha API data mein add ho jayegi aur uska public link ban jayega. Limit: 1 GB (1024 MB). Bari file seedha storage mein jayegi. JSON file mein entries hon to wo bhi API mein add ho jayengi.</p>
       <label for="fileInput">File choose karein</label>
       <input id="fileInput" type="file">
       <div class="row" style="margin-top:18px"><button class="primary" id="uploadBtn">Upload / API Mein Add Karein</button></div>
@@ -109,17 +109,36 @@ $('saveBtn').onclick=function(){
     setMsg($('msg'),'Save ho gaya. API link: /api/data?key='+d.entry.key,true);
   }).catch(function(e){setMsg($('msg'),e.message,false)});
 };
-$('uploadBtn').onclick=function(){
+function slugify(name){return String(name||'file').toLowerCase().replace(/\.[a-z0-9]+$/i,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60)||'file'}
+$('uploadBtn').onclick=async function(){
   var f=$('fileInput').files[0];
   if(!f){setMsg($('uploadMsg'),'Pehle file choose karein.',false);return}
-  if(f.size>4*1024*1024){setMsg($('uploadMsg'),'File bohat bari hai. Limit 4 MB hai.',false);return}
-  setMsg($('uploadMsg'),'Upload ho rahi hai...',true);
-  fetch('/api/admin-upload',{method:'POST',headers:{authorization:'Bearer '+token,'x-file-name':encodeURIComponent(f.name),'content-type':f.type||'application/octet-stream'},body:f})
-  .then(function(r){return r.json().then(function(d){if(!r.ok||d.status===false)throw new Error(d.error||'Upload failed');return d.result})})
-  .then(function(d){entries=d.entries;render();$('fileInput').value='';
-    setMsg($('uploadMsg'),'File API mein add ho gayi. Link: '+d.entry.data.url+' | API: /api/data?key='+d.entry.key,true);})
-  .catch(function(e){setMsg($('uploadMsg'),e.message,false)});
+  if(f.size>1024*1024*1024){setMsg($('uploadMsg'),'File bohat bari hai. Limit 1 GB hai.',false);return}
+  var btn=$('uploadBtn');btn.disabled=true;
+  try{
+    setMsg($('uploadMsg'),'Upload ho rahi hai... 0%',true);
+    var mod=await import('https://cdn.jsdelivr.net/npm/@vercel/blob@2.9.0/dist/client.js');
+    var fileName=f.name.replace(/[\\/:*?"<>|]/g,'-').slice(0,160)||'file';
+    var pathname='mani-mode-api/files/'+slugify(fileName)+'-'+fileName;
+    var blob=await mod.upload(pathname,f,{
+      access:'private',
+      handleUploadUrl:'/api/admin-upload-token',
+      headers:{authorization:'Bearer '+token},
+      contentType:f.type||'application/octet-stream',
+      multipart:f.size>10*1024*1024,
+      onUploadProgress:function(e){setMsg($('uploadMsg'),'Upload ho rahi hai... '+Math.round(e.percentage)+'%',true)}
+    });
+    setMsg($('uploadMsg'),'Upload ho gayi, API mein add kar raha hoon...',true);
+    var d=await api2('/api/admin-upload-complete',{pathname:blob.pathname,fileName:fileName,contentType:f.type||'application/octet-stream'});
+    entries=d.entries;render();$('fileInput').value='';
+    setMsg($('uploadMsg'),'File API mein add ho gayi. Link: '+d.entry.data.url+' | API: /api/data?key='+d.entry.key,true);
+  }catch(e){setMsg($('uploadMsg'),e.message||'Upload failed',false)}
+  btn.disabled=false;
 };
+function api2(url,body){
+  return fetch(url,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+token},body:JSON.stringify(body)})
+    .then(function(r){return r.json().then(function(d){if(!r.ok||d.status===false)throw new Error(d.error||'Request failed');return d.result})});
+}
 $('loginBtn').onclick=function(){
   fetch('/api/admin-data',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'login',password:$('password').value})})
   .then(function(r){return r.json().then(function(d){if(!r.ok||d.status===false)throw new Error(d.error||'Login failed');return d.result})})
