@@ -58,6 +58,14 @@ a{color:#54d3ff}footer{color:#8d8fa6;text-align:center;margin-top:32px;font-size
       <div class="msg" id="msg"></div>
     </div>
     <div class="card" style="margin-top:18px">
+      <h2 style="margin-top:0">File Upload Karein</h2>
+      <p class="hint">Image, ZIP, APK, PDF, JSON, text — jo file upload karein ge wo seedha API data mein add ho jayegi aur uska public link ban jayega. Limit: 4 MB. JSON file mein entries hon to wo bhi API mein add ho jayengi.</p>
+      <label for="fileInput">File choose karein</label>
+      <input id="fileInput" type="file">
+      <div class="row" style="margin-top:18px"><button class="primary" id="uploadBtn">Upload / API Mein Add Karein</button></div>
+      <div class="msg" id="uploadMsg"></div>
+    </div>
+    <div class="card" style="margin-top:18px">
       <h2 style="margin-top:0">Mera Data (<span id="count">0</span>)</h2>
       <div id="list"></div>
     </div>
@@ -79,7 +87,8 @@ function render(){
     var data=typeof e.data==='string'?e.data:JSON.stringify(e.data,null,2);
     return '<div class="entry"><div class="key">'+esc(e.key)+'</div><h3>'+esc(e.name)+'</h3>'
       +'<pre>'+esc(data)+'</pre>'
-      +'<p><a target="_blank" rel="noopener" href="/api/data?key='+encodeURIComponent(e.key)+'">/api/data?key='+esc(e.key)+'</a></p>'
+      +'<p><a target="_blank" rel="noopener" href="/api/data?key='+encodeURIComponent(e.key)+'">/api/data?key='+esc(e.key)+'</a>'
+      +(e.data&&e.data.url?' &nbsp; <a target="_blank" rel="noopener" href="'+esc(e.data.url)+'">File kholein / download</a>':'')+'</p>'
       +'<div class="row"><button class="ghost" onclick="editEntry('+i+')">Edit</button>'
       +'<button class="danger" onclick="deleteEntry('+i+')">Delete</button></div></div>';
   }).join('')||'<p class="hint">Abhi koi data add nahi hai. Upar form se pehla data add karein.</p>';
@@ -99,6 +108,17 @@ $('saveBtn').onclick=function(){
     entries=d.entries;render();$('clearBtn').click();
     setMsg($('msg'),'Save ho gaya. API link: /api/data?key='+d.entry.key,true);
   }).catch(function(e){setMsg($('msg'),e.message,false)});
+};
+$('uploadBtn').onclick=function(){
+  var f=$('fileInput').files[0];
+  if(!f){setMsg($('uploadMsg'),'Pehle file choose karein.',false);return}
+  if(f.size>4*1024*1024){setMsg($('uploadMsg'),'File bohat bari hai. Limit 4 MB hai.',false);return}
+  setMsg($('uploadMsg'),'Upload ho rahi hai...',true);
+  fetch('/api/admin-upload',{method:'POST',headers:{authorization:'Bearer '+token,'x-file-name':encodeURIComponent(f.name),'content-type':f.type||'application/octet-stream'},body:f})
+  .then(function(r){return r.json().then(function(d){if(!r.ok||d.status===false)throw new Error(d.error||'Upload failed');return d.result})})
+  .then(function(d){entries=d.entries;render();$('fileInput').value='';
+    setMsg($('uploadMsg'),'File API mein add ho gayi. Link: '+d.entry.data.url+' | API: /api/data?key='+d.entry.key,true);})
+  .catch(function(e){setMsg($('uploadMsg'),e.message,false)});
 };
 $('loginBtn').onclick=function(){
   fetch('/api/admin-data',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'login',password:$('password').value})})

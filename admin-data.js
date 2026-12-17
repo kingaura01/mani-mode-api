@@ -12,7 +12,7 @@ const PATHNAME = "mani-mode-api/admin-data.json";
 function cors(req, res, next) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-File-Name");
   if (req.method === "OPTIONS") return res.sendStatus(204);
   return next();
 }
@@ -195,9 +195,16 @@ router.post("/admin-data", cors, async (req, res) => {
     if (body.action === "delete") {
       const id = String(body.id || "");
       const key = cleanKey(body.key);
+      const removed = entries.filter((item) => item.id === id || item.key === key);
       const next = entries.filter((item) => item.id !== id && item.key !== key);
       if (next.length === entries.length) return fail(res, 404, "Delete karne wala data nahi mila.");
       await writeEntries(next);
+      try {
+        const { del } = await blobClient();
+        for (const item of removed) {
+          if (item.data && item.data.blobPathname) await del(item.data.blobPathname);
+        }
+      } catch {}
       return ok(res, { deleted: true, count: next.length, entries: next });
     }
     return fail(res, 400, "Unknown action");
@@ -205,6 +212,89 @@ router.post("/admin-data", cors, async (req, res) => {
     return fail(res, 400, error.message || "Request failed");
   }
 });
+
+// File upload — file seedha API data mein add ho jati hai.
+// Raw file body, headers: Authorization Bearer token, X-File-Name.
+const MAX_FILE = 4 * 1024 * 1024;
+function slugify(name) {
+  return String(name || "file").toLowerCase().replace(/\.[a-z0-9]+$/i, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "file";
+}
+router.post("/admin-upload", cors, express.raw({ type: "*/*", limit: "4mb" }), async (req, res) => {
+  try {
+    if (!requireAdmin(req, res)) return undefined;
+    const rawName = decodeURIComponent(req.headers["x-file-name"] || "file");
+    const fileName = rawName.replace(/[\\/:*?"<>|]/g, "-").slice(0, 160) || "file";
+    const buffer = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+    if (!buffer.length) return fail(res, 400, "File khaali hai.");
+    if (buffer.length > MAX_FILE) return fail(res, 400, "File bohat bari hai. Limit 4 MB hai.");
+    if (!process.env.BLOB_READ_WRITE_TOKEN) return fail(res, 503, "File storage abhi connect nahi hai.");
+    const contentType = req.headers["content-type"] || "application/octet-stream";
+    const key = slugify(fileName);
+    const pathname = "mani-mode-api/files/" + key + "-" + fileName;
+    const { put } = await blobClient();
+    await put(pathname, buffer, { access: "private", allowOverwrite: true, contentType, cacheControlMaxAge: 60 });
+    const fileUrl = "https://mani-mode-api.vercel.app/api/file/" + key;
+    const data = { type: "file", fileName, size: buffer.length, contentType, url: fileUrl, download: fileUrl, blobPathname: pathname };
+    const lower = fileName.toLowerCase();
+    let extraEntries = [];
+    if (lower.endsWith(".json") || lower.endsWith(".txt") || lower.endsWith(".md") || lower.endsWith(".csv")) {
+      const text = buffer.toString("utf8");
+      if (lower.endsWith(".json")) {
+        try {
+          const parsed = JSON.parse(text);
+          if (Array.isArray(parsed)) {
+            extraEntries = parsed.filter((x) => x && x.key && x.name).slice(0, 100);
+            data.jsonCount = parsed.length;
+          } else if (parsed && typeof parsed === "object") {
+            data.json = parsed;
+          }
+        } catch { data.text = text.slice(0, 20000); }
+      } else {
+        data.text = text.slice(0, 20000);
+      }
+    }
+    let entries = await readEntries();
+    const now = new Date().toISOString();
+    function upsert(entry) {
+      const existing = entries.find((item) => item.key === entry.key);
+      const merged = { id: existing ? existing.id : crypto.randomUUID(), createdAt: existing ? existing.createdAt : now, updatedAt: now, ...entry };
+      entries = existing ? entries.map((item) => (item.id === existing.id ? merged : item)) : [merged, ...entries];
+      return merged;
+    }
+    const entry = upsert({ key, name: fileName, data });
+    const added = [entry];
+    for (const item of extraEntries) {
+      try { added.push(upsert(cleanEntry(item, entries.find((e) => e.key === cleanKey(item.key))))); } catch {}
+    }
+    await writeEntries(entries);
+    return ok(res, { entry, added: added.length, count: entries.length, entries });
+  } catch (error) {
+    return fail(res, 400, error.message || "Upload failed");
+  }
+});
+// Public file link — private blob ko apne domain se serve karta hai.
+router.get("/file/:key", cors, async (req, res) => {
+  try {
+    const entries = await readEntries();
+    const entry = entries.find((item) => item.key === cleanKey(req.params.key));
+    if (!entry || !entry.data || !entry.data.blobPathname) return fail(res, 404, "File nahi mili.");
+    const { list } = await blobClient();
+    const { blobs } = await list({ prefix: entry.data.blobPathname, limit: 1 });
+    const blob = blobs.find((b) => b.pathname === entry.data.blobPathname);
+    if (!blob) return fail(res, 404, "File storage mein nahi mili.");
+    const response = await fetch(blob.url, { headers: { authorization: "Bearer " + process.env.BLOB_READ_WRITE_TOKEN } });
+    if (!response.ok) return fail(res, 502, "File read nahi ho saki.");
+    const buffer = Buffer.from(await response.arrayBuffer());
+    res.setHeader("Content-Type", entry.data.contentType || "application/octet-stream");
+    res.setHeader("Content-Disposition", 'inline; filename="' + String(entry.data.fileName || "file").replace(/"/g, "") + '"');
+    return res.send(buffer);
+  } catch (error) {
+    return fail(res, 500, error.message || "File read nahi ho saki.");
+  }
+});
+router.options("/admin-upload", cors);
+
 router.options("/data", cors);
 router.options("/admin-data", cors);
 
