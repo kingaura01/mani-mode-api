@@ -32,6 +32,11 @@ app.get("/admin", (_req, res) => {
   res.sendFile(path.join(__dirname, "admin.html"));
 });
 
+// Data Checker — API data search karke saaf check karne ki website.
+app.get("/check", (_req, res) => {
+  res.sendFile(path.join(__dirname, "check.html"));
+});
+
 // Browser-safe bundled Blob upload client (no Node "crypto" import,
 // jo phone browser mein "Failed to resolve module specifier" deta tha).
 app.get("/admin/blob-client.mjs", (_req, res) => {

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MANI MODE API — Data Checker</title>
+<meta name="description" content="Mani Mode API ka data check karein — search karein, entry kholein, file download karein. Developed by Muhammad Suleman (Mani Mode).">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#05060d;color:#f3f4fb;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body:before{content:"";position:fixed;inset:0;background:radial-gradient(700px 420px at 18% 8%,rgba(139,123,255,.18),transparent 60%),radial-gradient(800px 500px at 88% 22%,rgba(84,211,255,.14),transparent 60%);pointer-events:none}
+.wrap{max-width:900px;margin:0 auto;padding:24px 16px 56px;position:relative}
+.logo{font-weight:900;font-size:28px;letter-spacing:-.02em}.logo span{background:linear-gradient(100deg,#a48bff,#54d3ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:#8d8fa6;margin:7px 0 24px;line-height:1.55}
+.card{border:1px solid rgba(255,255,255,.09);background:rgba(15,16,28,.92);border-radius:20px;padding:21px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+label{display:block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#8d8fa6;margin:15px 0 6px}
+input{width:100%;background:#0a0b16;border:1px solid rgba(255,255,255,.14);color:#fff;border-radius:12px;padding:13px 14px;font:inherit}
+button{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:12px 20px;font-weight:800;min-height:44px}
+.primary{background:linear-gradient(100deg,#7c6cff,#54d3ff);color:#fff}.ghost{background:#1a1c2e;color:#fff;border:1px solid rgba(255,255,255,.14)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
+.entry{border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.035);border-radius:16px;padding:16px;margin-top:14px;cursor:pointer}
+.entry h3{margin:0 0 4px}.key{color:#33d691;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.meta{color:#8d8fa6;font-size:13px;line-height:1.6}
+.badge{display:inline-block;background:rgba(51,214,145,.14);color:#33d691;border:1px solid rgba(51,214,145,.35);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:800}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+td{border-top:1px solid rgba(255,255,255,.08);padding:9px 8px;vertical-align:top;word-break:break-word}
+td.k{color:#8d8fa6;font-weight:800;width:38%;font-size:13px;text-transform:capitalize}
+pre{white-space:pre-wrap;word-break:break-word;background:#0a0b16;border-radius:12px;padding:12px;color:#c9cdf5;max-height:300px;overflow:auto}
+.msg{margin-top:14px;font-weight:700;line-height:1.5}.ok{color:#33d691}.err{color:#ff8fa3}.hidden{display:none}
+a{color:#54d3ff}footer{color:#8d8fa6;text-align:center;margin-top:32px;font-size:13px}.hint{color:#8d8fa6;font-size:13px;line-height:1.55}
+.detail{margin-top:14px;border-top:1px solid rgba(255,255,255,.09);padding-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">MANI MODE <span>API</span></div>
+  <p class="sub">Data Checker — API ka data yahan se nikalein aur check karein. Search karein, entry par tap karein, poora data saaf nazar ayega. Data add karne ke liye <a href="/admin">Admin Panel</a> kholein.</p>
+
+  <section class="card">
+    <div class="top"><h2 style="margin:0">Mera Data (<span id="count">0</span>)</h2><button class="ghost" id="refreshBtn">Refresh</button></div>
+    <label for="search">Search — key, naam ya number likhein</label>
+    <input id="search" type="search" placeholder="Example: zong12, file ka naam, ya number">
+    <div class="msg" id="msg">Data load ho raha hai…</div>
+    <div id="list"></div>
+  </section>
+  <footer>Developed by Muhammad Suleman (Mani Mode)</footer>
+</div>
+<script>
+var entries=[], openKey='';
+function $(id){return document.getElementById(id)}
+function esc(x){return String(x==null?'':x).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function fmtSize(n){n=Number(n)||0;if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';if(n<1073741824)return (n/1048576).toFixed(1)+' MB';return (n/1073741824).toFixed(2)+' GB'}
+function fmtDate(s){try{return new Date(s).toLocaleString()}catch(e){return s||''}}
+function isFile(e){return e&&e.data&&typeof e.data==='object'&&e.data.type==='file'}
+function dataLink(e){return location.origin+'/api/data?key='+encodeURIComponent(e.key)}
+function pretty(v){
+  if(v===null||v===undefined)return '<span class="meta">—</span>';
+  if(typeof v==='string')return esc(v);
+  if(typeof v==='number'||typeof v==='boolean')return esc(String(v));
+  if(Array.isArray(v)){
+    if(!v.length)return '<span class="meta">Khali list</span>';
+    return v.map(function(item,i){return '<div style="margin:6px 0"><span class="badge">'+(i+1)+'</span> '+pretty(item)+'</div>'}).join('');
+  }
+  var rows=Object.keys(v).filter(function(k){return k!=='blobPathname'}).map(function(k){
+    var val=v[k];
+    if(k==='size'&&typeof val==='number')val=fmtSize(val)+' ('+val+' bytes)';
+    if((k==='url'||k==='download')&&typeof val==='string')return '<tr><td class="k">'+esc(k)+'</td><td><a href="'+esc(val)+'" target="_blank" rel="noopener">'+esc(val)+'</a></td></tr>';
+    return '<tr><td class="k">'+esc(k)+'</td><td>'+pretty(val)+'</td></tr>';
+  }).join('');
+  return '<table>'+rows+'</table>';
+}
+function detailHtml(e){
+  var h='<div class="detail">';
+  h+='<table><tr><td class="k">Key</td><td>'+esc(e.key)+'</td></tr>';
+  h+='<tr><td class="k">Name</td><td>'+esc(e.name)+'</td></tr>';
+  h+='<tr><td class="k">Add hua</td><td>'+esc(fmtDate(e.createdAt))+'</td></tr>';
+  h+='<tr><td class="k">Update hua</td><td>'+esc(fmtDate(e.updatedAt))+'</td></tr></table>';
+  h+='<label>Poora Data</label>'+pretty(e.data);
+  h+='<div class="row" style="margin-top:16px">';
+  h+='<button class="ghost" data-copy="'+esc(dataLink(e))+'">Copy Link</button>';
+  h+='<a href="'+esc(dataLink(e))+'" target="_blank" rel="noopener"><button class="ghost" type="button">API Link Kholein</button></a>';
+  if(isFile(e)){
+    h+='<a href="'+esc(e.data.url)+'" target="_blank" rel="noopener"><button class="primary" type="button">File Kholein / Download</button></a>';
+    h+='<button class="ghost" data-copy="'+esc(e.data.url)+'">Copy File Link</button>';
+  }
+  h+='</div></div>';
+  return h;
+}
+function matches(e,q){
+  if(!q)return true;
+  var hay=(e.key+' '+e.name+' '+JSON.stringify(e.data)).toLowerCase();
+  return q.toLowerCase().split(/\s+/).every(function(w){return hay.indexOf(w)>-1});
+}
+function render(){
+  var q=$('search').value.trim();
+  var shown=entries.filter(function(e){return matches(e,q)});
+  $('count').textContent=entries.length;
+  if(!entries.length){$('list').innerHTML='<p class="hint" style="margin-top:14px">Abhi koi data add nahi hai. <a href="/admin">Admin Panel</a> se file ya data add karein, phir yahan Refresh dabayein.</p>';return}
+  if(!shown.length){$('list').innerHTML='<p class="hint" style="margin-top:14px">Is search ka koi data nahi mila. Naam ya key dobara check karein.</p>';return}
+  $('list').innerHTML=shown.map(function(e){
+    var badge=isFile(e)?'<span class="badge">File • '+esc(fmtSize(e.data.size))+'</span>':'<span class="badge">Data</span>';
+    return '<div class="entry" data-key="'+esc(e.key)+'"><div class="key">'+esc(e.key)+'</div><h3>'+esc(e.name)+'</h3>'
+      +'<div class="meta">'+badge+' &nbsp;'+esc(fmtDate(e.updatedAt))+'</div>'
+      +(openKey===e.key?detailHtml(e):'<div class="meta" style="margin-top:8px">Poora data dekhne ke liye tap karein</div>')
+      +'</div>';
+  }).join('');
+}
+function load(){
+  $('msg').textContent='Data load ho raha hai…';$('msg').className='msg';
+  fetch('/api/data?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+    if(!j.status)throw new Error(j.error||'Data load nahi hua');
+    entries=(j.result&&j.result.entries)||[];
+    $('msg').textContent=entries.length?entries.length+' entries mil gayi hain. Entry par tap karke poora data dekhein.':'Abhi data khali hai.';
+    $('msg').className='msg ok';render();
+  }).catch(function(err){$('msg').textContent='Masla: '+err.message;$('msg').className='msg err'});
+}
+$('search').addEventListener('input',render);
+$('refreshBtn').addEventListener('click',load);
+$('list').addEventListener('click',function(ev){
+  var copyBtn=ev.target.closest('[data-copy]');
+  if(copyBtn){
+    ev.stopPropagation();
+    var link=copyBtn.getAttribute('data-copy');
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(link).then(function(){copyBtn.textContent='Copy Ho Gaya ✓'},function(){prompt('Link copy karein:',link)})}
+    else prompt('Link copy karein:',link);
+    return;
+  }
+  if(ev.target.closest('a'))return;
+  var card=ev.target.closest('.entry');if(!card)return;
+  var key=card.getAttribute('data-key');
+  openKey=(openKey===key)?'':key;render();
+});
+load();
+</script>
+</body>
+</html>
