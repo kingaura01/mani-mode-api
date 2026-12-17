@@ -117,7 +117,23 @@ $('uploadBtn').onclick=async function(){
   var btn=$('uploadBtn');btn.disabled=true;
   try{
     setMsg($('uploadMsg'),'Upload ho rahi hai... 0%',true);
-    var mod=await import('https://cdn.jsdelivr.net/npm/@vercel/blob@2.9.0/dist/client.js');
+    var mod;
+    try{
+      // Browser-safe bundled client, apne hi domain se. CDN wala build
+      // Node ka "crypto" mangta tha jo phone browser mein fail hota hai.
+      mod=await import('/admin/blob-client.js');
+    }catch(importErr){
+      // Fallback: choti file purane server route se bhej dein.
+      if(f.size<=3.5*1024*1024){
+        var resp=await fetch('/api/admin-upload',{method:'POST',headers:{authorization:'Bearer '+token,'x-file-name':encodeURIComponent(f.name),'content-type':f.type||'application/octet-stream'},body:f});
+        var dd=await resp.json();
+        if(!resp.ok||dd.status===false)throw new Error(dd.error||'Upload failed');
+        entries=dd.result.entries;render();$('fileInput').value='';
+        setMsg($('uploadMsg'),'File API mein add ho gayi. Link: '+dd.result.entry.data.url+' | API: /api/data?key='+dd.result.entry.key,true);
+        btn.disabled=false;return;
+      }
+      throw importErr;
+    }
     var fileName=f.name.replace(/[\\/:*?"<>|]/g,'-').slice(0,160)||'file';
     var pathname='mani-mode-api/files/'+slugify(fileName)+'-'+fileName;
     var blob=await mod.upload(pathname,f,{

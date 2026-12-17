@@ -31,6 +31,14 @@ app.get("/robots.txt", (_req, res) => {
 app.get("/admin", (_req, res) => {
   res.sendFile(path.join(__dirname, "admin.html"));
 });
+
+// Browser-safe bundled Blob upload client (no Node "crypto" import,
+// jo phone browser mein "Failed to resolve module specifier" deta tha).
+app.get("/admin/blob-client.js", (_req, res) => {
+  res.type("application/javascript");
+  res.setHeader("Cache-Control", "public, max-age=86400");
+  res.sendFile(path.join(__dirname, "blob-client.js"));
+});
 app.use("/api", adminDataRoutes);
 
 // Mani Mode Tools API — tools wale endpoints.
