@@ -84,6 +84,7 @@ function detailHtml(e){
   h+='<tr><td class="k">Name</td><td>'+esc(e.name)+'</td></tr>';
   h+='<tr><td class="k">Add hua</td><td>'+esc(fmtDate(e.createdAt))+'</td></tr>';
   h+='<tr><td class="k">Update hua</td><td>'+esc(fmtDate(e.updatedAt))+'</td></tr></table>';
+  if(isFile(e)&&/\.(accdb|mdb)$/i.test(e.data.fileName||e.name||'')){h+='<p class="hint" style="margin-top:14px">Note: Ye Access database file hai. File add ho gayi hai aur login ke baad download ho sakti hai, lekin is ke andar ke records API mein parse nahi hote. Is liye number search karne par is file ke andar ka record nahi ayega; Number Info sirf network batata hai.</p>'}
   h+='<label>Poora Data</label>'+pretty(e.data);
   h+='<div class="row" style="margin-top:16px">';
   h+='<button class="ghost" data-copy="'+esc(dataLink(e))+'">Copy Link</button>';
@@ -105,7 +106,7 @@ function render(){
   var shown=entries.filter(function(e){return matches(e,q)});
   $('count').textContent=entries.length;
   if(!entries.length){$('list').innerHTML='<p class="hint" style="margin-top:14px">Abhi koi data add nahi hai. <a href="/admin">Admin Panel</a> se file ya data add karein, phir yahan Refresh dabayein.</p>';return}
-  if(!shown.length){$('list').innerHTML='<p class="hint" style="margin-top:14px">Is search ka koi data nahi mila. Naam ya key dobara check karein.</p>';return}
+  if(!shown.length){$('list').innerHTML='<p class="hint" style="margin-top:14px">Is search ka koi data nahi mila. File ke naam ya key se search karein; .accdb file ke andar ke records number se search nahi hote.</p>';return}
   $('list').innerHTML=shown.map(function(e){
     var badge=isFile(e)?'<span class="badge">File • '+esc(fmtSize(e.data.size))+'</span>':'<span class="badge">Data</span>';
     return '<div class="entry" data-key="'+esc(e.key)+'"><div class="key">'+esc(e.key)+'</div><h3>'+esc(e.name)+'</h3>'
