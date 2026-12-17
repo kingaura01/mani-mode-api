@@ -25,10 +25,18 @@ const NETWORKS = [
   { from: 340, to: 349, name: "Telenor" }, { from: 355, to: 355, name: "SCOM" }
 ];
 router.get("/number-info", (req, res) => {
-  let v = String(q(req, "number") || "").replace(/[\s\-()]/g, "");
-  if (!v) return fail(res, 400, "Parameter 'number' is required. Example: /api/tools/number-info?number=03001234567");
+  // Normalize: Urdu/Arabic digits ko English digits mein badlo, aur
+  // spaces/dashes/hidden characters hata kar sirf digits rakho taake
+  // phone se paste/type kiya gaya sahi number reject na ho.
+  const raw = String(q(req, "number") || "")
+    .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+    .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+  let v = (raw.trim().startsWith("+") ? "+" : "") + raw.replace(/\D/g, "");
+  if (!v || v === "+") return fail(res, 400, "Parameter 'number' is required. Example: /api/tools/number-info?number=03001234567");
   if (v.startsWith("+92")) v = "0" + v.slice(3);
+  else if (v.startsWith("0092")) v = "0" + v.slice(4);
   else if (v.startsWith("92") && v.length === 12) v = "0" + v.slice(2);
+  else if (/^3\d{9}$/.test(v)) v = "0" + v;
   if (!/^03\d{9}$/.test(v)) return fail(res, 400, "Ye sahi Pakistani mobile number nahi hai. Format: 03XX-XXXXXXX");
   const prefix = parseInt(v.slice(1, 4), 10);
   const net = NETWORKS.find(n => prefix >= n.from && prefix <= n.to);
