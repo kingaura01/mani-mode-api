@@ -225,7 +225,7 @@ router.post("/admin-upload", cors, express.raw({ type: "*/*", limit: "4mb" }), a
     if (!requireAdmin(req, res)) return undefined;
     const rawName = decodeURIComponent(req.headers["x-file-name"] || "file");
     const fileName = rawName.replace(/[\\/:*?"<>|]/g, "-").slice(0, 160) || "file";
-    const buffer = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+    const buffer = Buffer.isBuffer(req.body) ? req.body : (req.body && Object.keys(req.body).length ? Buffer.from(JSON.stringify(req.body)) : Buffer.alloc(0));
     if (!buffer.length) return fail(res, 400, "File khaali hai.");
     if (buffer.length > MAX_FILE) return fail(res, 400, "File bohat bari hai. Limit 4 MB hai.");
     if (!process.env.BLOB_READ_WRITE_TOKEN) return fail(res, 503, "File storage abhi connect nahi hai.");
