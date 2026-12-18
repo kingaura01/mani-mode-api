@@ -89,7 +89,7 @@
   <div class="ep" data-path="/check"><div class="path"><span>GET</span>/check</div><div class="desc">Data Checker website — apna data search karein, entry khol kar poora data check karein aur file download karein. <a href="/check" style="color:var(--blue)">Data Checker kholein</a></div></div>
   <div class="ep" data-path="/api/data"><div class="path"><span>GET</span>/api/data</div><div class="desc">Admin panel se add kiya gaya apna data — PRIVATE hai, admin login token lazmi hai, baghair login ke 401 milega. Key dein to sirf wohi data milega. Data add/edit/delete karne ke liye <a href="/admin" style="color:var(--blue)">Admin Panel</a> kholein.</div></div>
 
-  <h2>Mani Mode Tools API</h2>
+  <h2>Mani Mode Tools API — 23 Endpoints</h2>
   <div class="ep" data-path="/api/tools/number-info"><div class="path"><span>GET</span>/api/tools/number-info</div><div class="desc">Pakistani number ka network (Jazz/Zong/Ufone/Telenor/SCOM) prefix se.</div></div>
   <div class="ep" data-path="/api/tools/link-checker"><div class="path"><span>GET</span>/api/tools/link-checker</div><div class="desc">CapCut / Instagram / TikTok link format aur ID check.</div></div>
   <div class="ep" data-path="/api/tools/password"><div class="path"><span>GET</span>/api/tools/password</div><div class="desc">Strong password generator.</div></div>
@@ -106,6 +106,7 @@
   <div class="ep" data-path="/api/tools/age"><div class="path"><span>GET</span>/api/tools/age</div><div class="desc">Age calculator date of birth se.</div></div>
   <div class="ep" data-path="/api/tools/bmi"><div class="path"><span>GET</span>/api/tools/bmi</div><div class="desc">BMI calculator weight aur height se.</div></div>
   <div class="ep" data-path="/api/tools/unit"><div class="path"><span>GET</span>/api/tools/unit</div><div class="desc">Unit converter — km/mile, kg/lb, C/F waghera.</div></div>
+  <div class="ep" data-path="/api/tools/seo-analyzer"><div class="path"><span>POST</span>/api/tools/seo-analyzer</div><div class="desc">SEO analyzer — POST body mein html bhejein, title/meta/headings check milega.</div></div>
   <div class="ep" data-path="/api/tools/username"><div class="path"><span>GET</span>/api/tools/username</div><div class="desc">Username ideas generator.</div></div>
   <div class="ep" data-path="/api/tools/random"><div class="path"><span>GET</span>/api/tools/random</div><div class="desc">Random number generator.</div></div>
   <div class="ep" data-path="/api/tools/uuid"><div class="path"><span>GET</span>/api/tools/uuid</div><div class="desc">UUID generator.</div></div>
@@ -138,6 +139,28 @@ var FIELDS = {
   "/api/meme":       [{k:"count", label:"optional — kitne meme (1-25)", def:""}],
   "/api/fact":       [],
   "/api/health":     [],
+  "/api/tools/number-info":[{k:"number",label:"mobile number",def:"03002217441"}],
+  "/api/tools/link-checker":[{k:"url",label:"link",def:"https://www.tiktok.com/@user/video/123"}],
+  "/api/tools/password":[{k:"length",label:"length",def:"16"}],
+  "/api/tools/test-email":[{k:"count",label:"kitne",def:"5"}],
+  "/api/tools/encode":[{k:"text",label:"text",def:"Hello"},{k:"type",label:"base64/url/hex",def:"base64"}],
+  "/api/tools/decode":[{k:"text",label:"encoded text",def:"SGVsbG8="},{k:"type",label:"base64/url/hex",def:"base64"}],
+  "/api/tools/hash":[{k:"text",label:"text",def:"Hello"}],
+  "/api/tools/qr":[{k:"text",label:"QR text",def:"Mani Mode"}],
+  "/api/tools/word-count":[{k:"text",label:"text",def:"Hello Mani Mode"}],
+  "/api/tools/slug":[{k:"text",label:"text",def:"Mani Mode Tools"}],
+  "/api/tools/case":[{k:"text",label:"text",def:"mani mode"}],
+  "/api/tools/calculator":[{k:"expr",label:"hisab",def:"25*4+10"}],
+  "/api/tools/percentage":[{k:"value",label:"value",def:"5000"},{k:"percent",label:"percent",def:"20"}],
+  "/api/tools/age":[{k:"dob",label:"YYYY-MM-DD",def:"2000-01-15"}],
+  "/api/tools/bmi":[{k:"weight",label:"kg",def:"70"},{k:"height",label:"cm",def:"175"}],
+  "/api/tools/unit":[{k:"value",label:"value",def:"5"},{k:"from",label:"from",def:"km"},{k:"to",label:"to",def:"mile"}],
+  "/api/tools/username":[{k:"name",label:"name",def:"mani"}],
+  "/api/tools/random":[{k:"min",label:"min",def:"1"},{k:"max",label:"max",def:"100"}],
+  "/api/tools/uuid":[{k:"count",label:"kitne",def:"3"}],
+  "/api/tools/color":[{k:"hex",label:"hex",def:"33d691"}],
+  "/api/tools/ip-info":[],
+  "/api/tools/time":[{k:"tz",label:"timezone",def:"Asia/Karachi"}],
   "/api/data":       [{k:"key", label:"optional — data ki key", def:""}]
 };
 var API_PATH = {"/api/health": "/health"};
