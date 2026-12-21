@@ -1,16 +1,16 @@
-// SILENT APIs (api.pakidev.com) proxy — all 135 upstream endpoints under /api/silent/*
+// Mani Mode APIs proxy — all 135 endpoints under /api/mani/* (legacy /api/silent alias kept)
 // Server key (env PAKIDEV_API_KEY) se sab bina key FREE use karte hain.
 // User chahe to apni key (x-api-key header ya ?key=) de kar override kar sakta hai.
 const express = require("express");
 const router = express.Router();
 const UPSTREAM = "https://api.pakidev.com/v1";
 const DEVELOPER = "Muhammad Suleman (Mani Mode)";
-const ENDPOINTS = ["health", "age", "ai", "aiimage", "aio", "animal", "anime", "anydrama", "apple", "applemusic", "audiomack", "bancheck", "bilibili", "books", "capcut", "channelreact", "clone", "clone/status", "color", "country", "cricket", "crypto", "curl", "currency", "dev2", "devtools", "dictionary", "dns", "dramabox", "dramaboxshare", "dramafren", "emailcheck", "emoji", "facebook", "fakedata", "fancytext", "flextv", "flickreels", "football", "gameid", "gdrive", "github", "github2", "githubinfo", "goodshort", "image", "instagram", "internetarchive", "ipinfo", "iptv", "joke", "keys", "lyrics", "lyrics2", "maker", "manga", "mediafire", "meme", "moboreels", "moviebox", "moviebox/cartoons", "moviebox/detail", "moviebox/download", "moviebox/dubs", "moviebox/episodes", "moviebox/filter", "moviebox/home", "moviebox/seasons", "moviebox/similar", "moviebox/stream", "moviebox/subtitles", "moviebox/suggest", "moviebox/trending", "news", "npm", "ocr", "password", "pdf", "pininfo", "pinterest", "prayertimes", "proxy", "pypi", "qr", "quran", "random", "recipe", "rednote", "reelshort", "roman", "screenrecord", "screenshot", "senthamil", "shorten", "shortmax", "silentscraper", "sitekey", "snapchat", "snapinfo", "sports", "spotify", "ssl", "stalker", "stats", "status", "subdomains", "telegram", "tempmail", "tempmail/domains", "tempnumber", "tginfo", "threads", "tiktok", "timezone", "tools", "tr2", "translate", "ttinfo", "tts", "tts2", "tv", "twitchinfo", "twitter", "usage", "voices", "wachannel", "wallpaper", "weather", "whois", "wikipedia", "xhs", "xinfo", "youtube", "ytinfo", "yttranscript"];
+const ENDPOINTS = ["health", "age", "ai", "aiimage", "aio", "animal", "anime", "anydrama", "apple", "applemusic", "audiomack", "bancheck", "bilibili", "books", "capcut", "channelreact", "clone", "clone/status", "color", "country", "cricket", "crypto", "curl", "currency", "dev2", "devtools", "dictionary", "dns", "dramabox", "dramaboxshare", "dramafren", "emailcheck", "emoji", "facebook", "fakedata", "fancytext", "flextv", "flickreels", "football", "gameid", "gdrive", "github", "github2", "githubinfo", "goodshort", "image", "instagram", "internetarchive", "ipinfo", "iptv", "joke", "keys", "lyrics", "lyrics2", "maker", "manga", "mediafire", "meme", "moboreels", "moviebox", "moviebox/cartoons", "moviebox/detail", "moviebox/download", "moviebox/dubs", "moviebox/episodes", "moviebox/filter", "moviebox/home", "moviebox/seasons", "moviebox/similar", "moviebox/stream", "moviebox/subtitles", "moviebox/suggest", "moviebox/trending", "news", "npm", "ocr", "password", "pdf", "pininfo", "pinterest", "prayertimes", "proxy", "pypi", "qr", "quran", "random", "recipe", "rednote", "reelshort", "roman", "screenrecord", "screenshot", "senthamil", "shorten", "shortmax", "scraper", "sitekey", "snapchat", "snapinfo", "sports", "spotify", "ssl", "stalker", "stats", "status", "subdomains", "telegram", "tempmail", "tempmail/domains", "tempnumber", "tginfo", "threads", "tiktok", "timezone", "tools", "tr2", "translate", "ttinfo", "tts", "tts2", "tv", "twitchinfo", "twitter", "usage", "voices", "wachannel", "wallpaper", "weather", "whois", "wikipedia", "xhs", "xinfo", "youtube", "ytinfo", "yttranscript"];
 
 
 const KEY_HELP =
-  "Ye API sab ke liye FREE hai, koi key nahi chahiye — seedha /api/silent/<endpoint> call karein. " +
-  "No key needed: just call /api/silent/<endpoint>. (Optional: apni key x-api-key header ya ?key= se de sakte hain.)";
+  "Ye API sab ke liye FREE hai, koi key nahi chahiye — seedha /api/mani/<endpoint> call karein. " +
+  "No key needed: just call /api/mani/<endpoint>. (Optional: apni key x-api-key header ya ?key= se de sakte hain.)";
 function serverKey() { return (process.env.PAKIDEV_API_KEY || "").trim(); }
 
 // Simple per-IP rate limit taake koi ek user server ko spam na kare.
@@ -36,22 +36,22 @@ router.get("/", (req, res) => {
     status: true,
     developer: DEVELOPER,
     result: {
-      name: "Mani Mode API — SILENT APIs (135 endpoints, free for everyone)",
+      name: "Mani Mode API — Mani Mode APIs (135 endpoints, free for everyone)",
       free: true,
       key_required: false,
       configured: !!serverKey(),
       usage:
-        "/api/silent/<endpoint>?<params> — koi key nahi chahiye, sab ke liye free. Same path/params as upstream /v1/<endpoint>",
+        "/api/mani/<endpoint>?<params> — koi key nahi chahiye, sab ke liye free. Same path/params as upstream /v1/<endpoint>",
       examples: [
-        "/api/silent/youtube?url=https://youtu.be/J0T5c7NWEzk",
-        "/api/silent/tiktok?url=https://www.tiktok.com/@user/video/123",
-        "/api/silent/bancheck?number=+923001234567",
-        "/api/silent/translate?text=Hello&to=ur",
-        "/api/silent/tempmail/domains",
-        "POST /api/silent/tts  {\"text\":\"Hello\",\"voice_id\":\"alba\"}",
+        "/api/mani/youtube?url=https://youtu.be/J0T5c7NWEzk",
+        "/api/mani/tiktok?url=https://www.tiktok.com/@user/video/123",
+        "/api/mani/bancheck?number=+923001234567",
+        "/api/mani/translate?text=Hello&to=ur",
+        "/api/mani/tempmail/domains",
+        "POST /api/mani/tts  {\"text\":\"Hello\",\"voice_id\":\"alba\"}",
       ],
       endpoints_count: ENDPOINTS.length,
-      endpoints: ENDPOINTS.map((n) => "/api/silent/" + n + ""),
+      endpoints: ENDPOINTS.map((n) => "/api/mani/" + n + ""),
       note: KEY_HELP,
     },
   });
@@ -81,13 +81,14 @@ router.all("/*", async (req, res) => {
   }
   const subPath = req.path.replace(/^\/+/, "");
   if (!subPath || subPath.includes("..")) {
-    return res.status(400).json({ status: false, developer: DEVELOPER, error: "Endpoint path dein, maslan /api/silent/youtube?url=..." });
+    return res.status(400).json({ status: false, developer: DEVELOPER, error: "Endpoint path dein, maslan /api/mani/youtube?url=..." });
   }
   // ?key= upstream ko nahi bhejna — key sirf x-api-key header mein jati hai.
   const params = new URL(req.originalUrl, "http://x").searchParams;
   params.delete("key");
   const qs = params.toString();
-  const url = `${UPSTREAM}/${subPath}${qs ? "?" + qs : ""}`;
+  const upstreamPath = subPath === "scraper" ? "silentscraper" : subPath;
+  const url = `${UPSTREAM}/${upstreamPath}${qs ? "?" + qs : ""}`;
   const headers = { "x-api-key": key, accept: req.headers.accept || "*/*" };
   let body;
   if (!["GET", "HEAD"].includes(req.method)) {
@@ -108,7 +109,7 @@ router.all("/*", async (req, res) => {
     if (cd) res.setHeader("content-disposition", cd);
     res.status(upstream.status).send(buf);
   } catch (err) {
-    res.status(502).json({ status: false, developer: DEVELOPER, error: "Upstream SILENT API tak request nahi gayi: " + err.message });
+    res.status(502).json({ status: false, developer: DEVELOPER, error: "Upstream Mani Mode API tak request nahi gayi: " + err.message });
   }
 });
 

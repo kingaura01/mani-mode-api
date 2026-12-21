@@ -12,7 +12,8 @@ const VERSION = "1.0.0";
 const DEVELOPER = "Mani Mode";
 
 app.disable("x-powered-by");
-// SILENT APIs proxy — raw body pehle taake POST/binary sahi forward ho.
+// Mani Mode APIs proxy — raw body pehle taake POST/binary sahi forward ho.
+app.use("/api/mani", express.raw({ type: "*/*", limit: "12mb" }), silentRoutes);
 app.use("/api/silent", express.raw({ type: "*/*", limit: "12mb" }), silentRoutes);
 app.use(express.json());
 
