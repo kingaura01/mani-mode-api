@@ -3,6 +3,7 @@ const path = require("path");
 const apiRoutes = require("./api");
 const toolsRoutes = require("./tools");
 const adminDataRoutes = require("./admin-data");
+const silentRoutes = require("./silent");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -11,6 +12,8 @@ const VERSION = "1.0.0";
 const DEVELOPER = "Mani Mode";
 
 app.disable("x-powered-by");
+// SILENT APIs proxy (99 endpoints) — raw body first so POST/multipart forward as-is.
+app.use("/api/silent", express.raw({ type: "*/*", limit: "12mb" }), silentRoutes);
 app.use(express.json());
 
 // Health check — same style as Mani's bot.

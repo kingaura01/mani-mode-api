@@ -114,6 +114,14 @@
   <div class="ep" data-path="/api/tools/ip-info"><div class="path"><span>GET</span>/api/tools/ip-info</div><div class="desc">Aap ki IP aur browser info.</div></div>
   <div class="ep" data-path="/api/tools/time"><div class="path"><span>GET</span>/api/tools/time</div><div class="desc">Current time kisi bhi timezone mein.</div></div>
 
+
+  <h2>SILENT APIs — 99 Endpoints</h2>
+  <div class="ep" data-path="/api/silent"><div class="path"><span>GET</span>/api/silent</div><div class="desc">SILENT APIs ke saare 99 endpoints (downloaders, scrapers, tools, voice AI, tempmail, WhatsApp ban check) Mani Mode API se — usage: <code>/api/silent/&lt;endpoint&gt;?params</code>. Key server par rehti hai, aap ko key nahi lagani.</div></div>
+  <div class="ep" data-path="/api/silent/youtube"><div class="path"><span>GET</span>/api/silent/youtube</div><div class="desc">YouTube downloader — video link dein. Isi tarah tiktok, instagram, spotify waghera saare 99 endpoints <code>/api/silent/</code> ke baad apna naam laga kar chalte hain.</div></div>
+  <div class="ep" data-path="/api/silent/bancheck"><div class="path"><span>GET</span>/api/silent/bancheck</div><div class="desc">WhatsApp ban check — number dein (+92... format).</div></div>
+  <div class="ep" data-path="/api/silent/translate"><div class="path"><span>GET</span>/api/silent/translate</div><div class="desc">Translate — text aur language code dein.</div></div>
+  <div class="ep" data-path="/api/silent/tempmail/domains"><div class="path"><span>GET</span>/api/silent/tempmail/domains</div><div class="desc">TempMail domains list.</div></div>
+
   <footer>MANI MODE API v1.1.0 — Developed by Muhammad Suleman (Mani Mode) — <a href="https://manimode.site" style="color:var(--blue)">manimode.site</a> — <a href="https://manimode.site/tools" style="color:var(--blue)">All Tools</a></footer>
 </div>
 
@@ -161,7 +169,12 @@ var FIELDS = {
   "/api/tools/color":[{k:"hex",label:"hex",def:"33d691"}],
   "/api/tools/ip-info":[],
   "/api/tools/time":[{k:"tz",label:"timezone",def:"Asia/Karachi"}],
-  "/api/data":       [{k:"key", label:"optional — data ki key", def:""}]
+  "/api/data":       [{k:"key", label:"optional — data ki key", def:""}],
+  "/api/silent":     [],
+  "/api/silent/youtube":[{k:"url",label:"YouTube link",def:"https://youtu.be/J0T5c7NWEzk"}],
+  "/api/silent/bancheck":[{k:"number",label:"WhatsApp number",def:"+923001234567"}],
+  "/api/silent/translate":[{k:"text",label:"text",def:"Hello"},{k:"to",label:"language",def:"ur"}],
+  "/api/silent/tempmail/domains":[]
 };
 var API_PATH = {"/api/health": "/health"};
 
