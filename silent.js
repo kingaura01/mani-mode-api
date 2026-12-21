@@ -5,6 +5,8 @@ const express = require("express");
 const router = express.Router();
 const UPSTREAM = "https://api.pakidev.com/v1";
 const DEVELOPER = "Muhammad Suleman (Mani Mode)";
+const ENDPOINTS = ["health", "age", "ai", "aiimage", "aio", "animal", "anime", "anydrama", "apple", "applemusic", "audiomack", "bancheck", "bilibili", "books", "capcut", "channelreact", "clone", "clone/status", "color", "country", "cricket", "crypto", "curl", "currency", "dev2", "devtools", "dictionary", "dns", "dramabox", "dramaboxshare", "dramafren", "emailcheck", "emoji", "facebook", "fakedata", "fancytext", "flextv", "flickreels", "football", "gameid", "gdrive", "github", "github2", "githubinfo", "goodshort", "image", "instagram", "internetarchive", "ipinfo", "iptv", "joke", "keys", "lyrics", "lyrics2", "maker", "manga", "mediafire", "meme", "moboreels", "moviebox", "moviebox/cartoons", "moviebox/detail", "moviebox/download", "moviebox/dubs", "moviebox/episodes", "moviebox/filter", "moviebox/home", "moviebox/seasons", "moviebox/similar", "moviebox/stream", "moviebox/subtitles", "moviebox/suggest", "moviebox/trending", "news", "npm", "ocr", "password", "pdf", "pininfo", "pinterest", "prayertimes", "proxy", "pypi", "qr", "quran", "random", "recipe", "rednote", "reelshort", "roman", "screenrecord", "screenshot", "senthamil", "shorten", "shortmax", "silentscraper", "sitekey", "snapchat", "snapinfo", "sports", "spotify", "ssl", "stalker", "stats", "status", "subdomains", "telegram", "tempmail", "tempmail/domains", "tempnumber", "tginfo", "threads", "tiktok", "timezone", "tools", "tr2", "translate", "ttinfo", "tts", "tts2", "tv", "twitchinfo", "twitter", "usage", "voices", "wachannel", "wallpaper", "weather", "whois", "wikipedia", "xhs", "xinfo", "youtube", "ytinfo", "yttranscript"];
+
 
 const KEY_HELP =
   "Apni free API key lagayein. Key lene ke liye https://api.pakidev.com/endpoints par Google se sign in karein — free key foran mil jati hai (1 key per Google account, koi card nahi). " +
@@ -19,7 +21,7 @@ function rateLimited(ip) {
   arr.push(now);
   hits.set(ip, arr);
   if (hits.size > 5000) hits.clear();
-  return arr.length > 120;
+  return arr.length > 300;
 }
 
 function userKey(req) {
@@ -48,12 +50,23 @@ router.get("/", (req, res) => {
         "/api/silent/tempmail/domains?key=APKI_KEY",
         "POST /api/silent/tts  header x-api-key: APKI_KEY  {\"text\":\"Hello\",\"voice_id\":\"alba\"}",
       ],
+      endpoints_count: ENDPOINTS.length,
+      endpoints: ENDPOINTS.map((n) => "/api/silent/" + n + "?key=APKI_KEY"),
       note: "Server par koi key nahi hai — har user apni free key lagata hai, is liye sab ke liye free hai. " + KEY_HELP,
     },
   });
 });
 
 router.all("/*", async (req, res) => {
+  const sub0 = req.path.replace(/^\/+/, "");
+  if (sub0 === "health") {
+    try {
+      const up = await fetch("https://api.pakidev.com/health");
+      return res.status(up.status).type("application/json").send(Buffer.from(await up.arrayBuffer()));
+    } catch (err) {
+      return res.status(502).json({ status: false, developer: DEVELOPER, error: err.message });
+    }
+  }
   const key = userKey(req);
   if (!key) {
     return res.status(401).json({
