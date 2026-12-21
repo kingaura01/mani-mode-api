@@ -31,6 +31,20 @@ function userKey(req) {
   return "";
 }
 
+
+function cleanBranding(value) {
+  if (typeof value === "string") {
+    return value.replace(/SILENT TECH/g, "Mani Mode").replace(/SILENT APIs/g, "Mani Mode APIs").replace(/SILENT API/g, "Mani Mode API");
+  }
+  if (Array.isArray(value)) return value.map(cleanBranding);
+  if (value && typeof value === "object") {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) out[k] = k === "owner" ? "Mani Mode" : cleanBranding(v);
+    return out;
+  }
+  return value;
+}
+
 router.get("/", (req, res) => {
   res.json({
     status: true,
@@ -62,7 +76,7 @@ router.all("/*", async (req, res) => {
   if (sub0 === "health") {
     try {
       const up = await fetch("https://api.pakidev.com/health");
-      return res.status(up.status).type("application/json").send(Buffer.from(await up.arrayBuffer()));
+      const hb = Buffer.from(await up.arrayBuffer()); try { return res.status(up.status).json(cleanBranding(JSON.parse(hb.toString("utf8")))); } catch (e) { return res.status(up.status).type("application/json").send(hb); }
     } catch (err) {
       return res.status(502).json({ status: false, developer: DEVELOPER, error: err.message });
     }
@@ -102,8 +116,11 @@ router.all("/*", async (req, res) => {
   }
   try {
     const upstream = await fetch(url, { method: req.method, headers, body, redirect: "follow" });
-    const buf = Buffer.from(await upstream.arrayBuffer());
+    let buf = Buffer.from(await upstream.arrayBuffer());
     const ct = upstream.headers.get("content-type");
+    if (ct && ct.includes("application/json")) {
+      try { buf = Buffer.from(JSON.stringify(cleanBranding(JSON.parse(buf.toString("utf8"))))); } catch (e) {}
+    }
     if (ct) res.setHeader("content-type", ct);
     const cd = upstream.headers.get("content-disposition");
     if (cd) res.setHeader("content-disposition", cd);
