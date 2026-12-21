@@ -1,6 +1,6 @@
 // SILENT APIs (api.pakidev.com) proxy — all 135 upstream endpoints under /api/silent/*
-// Har user apni FREE key khud lagata hai (x-api-key header ya ?key=) —
-// server par koi key nahi rehti, sab ke liye free use.
+// Server key (env PAKIDEV_API_KEY) se sab bina key FREE use karte hain.
+// User chahe to apni key (x-api-key header ya ?key=) de kar override kar sakta hai.
 const express = require("express");
 const router = express.Router();
 const UPSTREAM = "https://api.pakidev.com/v1";
@@ -9,9 +9,9 @@ const ENDPOINTS = ["health", "age", "ai", "aiimage", "aio", "animal", "anime", "
 
 
 const KEY_HELP =
-  "Apni free API key lagayein. Key lene ke liye https://api.pakidev.com/endpoints par Google se sign in karein — free key foran mil jati hai (1 key per Google account, koi card nahi). " +
-  "Phir har request mein header lagayein: x-api-key: APKI_KEY — ya link ke akhir mein ?key=APKI_KEY jor dein. " +
-  "Get your free key at https://api.pakidev.com/endpoints (Google sign-in), then send it as the x-api-key header or ?key=YOUR_KEY.";
+  "Ye API sab ke liye FREE hai, koi key nahi chahiye — seedha /api/silent/<endpoint> call karein. " +
+  "No key needed: just call /api/silent/<endpoint>. (Optional: apni key x-api-key header ya ?key= se de sakte hain.)";
+function serverKey() { return (process.env.PAKIDEV_API_KEY || "").trim(); }
 
 // Simple per-IP rate limit taake koi ek user server ko spam na kare.
 const hits = new Map();
@@ -38,21 +38,21 @@ router.get("/", (req, res) => {
     result: {
       name: "Mani Mode API — SILENT APIs (135 endpoints, free for everyone)",
       free: true,
-      key_required: "your own free key",
-      get_free_key: "https://api.pakidev.com/endpoints — Google sign-in, free key foran milti hai",
+      key_required: false,
+      configured: !!serverKey(),
       usage:
-        "/api/silent/<endpoint>?<params>  header: x-api-key: APKI_KEY  (ya ?key=APKI_KEY) — same path/params as upstream /v1/<endpoint>",
+        "/api/silent/<endpoint>?<params> — koi key nahi chahiye, sab ke liye free. Same path/params as upstream /v1/<endpoint>",
       examples: [
-        "/api/silent/youtube?url=https://youtu.be/J0T5c7NWEzk&key=APKI_KEY",
-        "/api/silent/tiktok?url=https://www.tiktok.com/@user/video/123&key=APKI_KEY",
-        "/api/silent/bancheck?number=+923001234567&key=APKI_KEY",
-        "/api/silent/translate?text=Hello&to=ur&key=APKI_KEY",
-        "/api/silent/tempmail/domains?key=APKI_KEY",
-        "POST /api/silent/tts  header x-api-key: APKI_KEY  {\"text\":\"Hello\",\"voice_id\":\"alba\"}",
+        "/api/silent/youtube?url=https://youtu.be/J0T5c7NWEzk",
+        "/api/silent/tiktok?url=https://www.tiktok.com/@user/video/123",
+        "/api/silent/bancheck?number=+923001234567",
+        "/api/silent/translate?text=Hello&to=ur",
+        "/api/silent/tempmail/domains",
+        "POST /api/silent/tts  {\"text\":\"Hello\",\"voice_id\":\"alba\"}",
       ],
       endpoints_count: ENDPOINTS.length,
-      endpoints: ENDPOINTS.map((n) => "/api/silent/" + n + "?key=APKI_KEY"),
-      note: "Server par koi key nahi hai — har user apni free key lagata hai, is liye sab ke liye free hai. " + KEY_HELP,
+      endpoints: ENDPOINTS.map((n) => "/api/silent/" + n + ""),
+      note: KEY_HELP,
     },
   });
 });
@@ -67,12 +67,13 @@ router.all("/*", async (req, res) => {
       return res.status(502).json({ status: false, developer: DEVELOPER, error: err.message });
     }
   }
-  const key = userKey(req);
+  const key = userKey(req) || serverKey();
   if (!key) {
-    return res.status(401).json({
+    return res.status(503).json({
       status: false,
       developer: DEVELOPER,
-      error: "API key missing hai. " + KEY_HELP,
+      configured: false,
+      error: "Server key abhi set nahi hai, thodi dair mein dobara try karein. " + KEY_HELP,
     });
   }
   if (rateLimited(req.ip || "unknown")) {
@@ -80,7 +81,7 @@ router.all("/*", async (req, res) => {
   }
   const subPath = req.path.replace(/^\/+/, "");
   if (!subPath || subPath.includes("..")) {
-    return res.status(400).json({ status: false, developer: DEVELOPER, error: "Endpoint path dein, maslan /api/silent/youtube?url=...&key=APKI_KEY" });
+    return res.status(400).json({ status: false, developer: DEVELOPER, error: "Endpoint path dein, maslan /api/silent/youtube?url=..." });
   }
   // ?key= upstream ko nahi bhejna — key sirf x-api-key header mein jati hai.
   const params = new URL(req.originalUrl, "http://x").searchParams;
