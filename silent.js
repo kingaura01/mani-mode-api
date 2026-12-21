@@ -36,7 +36,7 @@ router.get("/", (req, res) => {
     status: true,
     developer: DEVELOPER,
     result: {
-      name: "Mani Mode API — Mani Mode APIs (135 endpoints, free for everyone)",
+      name: "Mani Mode APIs (135 endpoints, free for everyone)",
       free: true,
       key_required: false,
       configured: !!serverKey(),
