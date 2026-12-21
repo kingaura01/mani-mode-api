@@ -115,9 +115,9 @@
   <div class="ep" data-path="/api/tools/time"><div class="path"><span>GET</span>/api/tools/time</div><div class="desc">Current time kisi bhi timezone mein.</div></div>
 
 
-  <h2>SILENT APIs — 99 Endpoints</h2>
-  <div class="ep" data-path="/api/silent"><div class="path"><span>GET</span>/api/silent</div><div class="desc">SILENT APIs ke saare 99 endpoints (downloaders, scrapers, tools, voice AI, tempmail, WhatsApp ban check) Mani Mode API se — usage: <code>/api/silent/&lt;endpoint&gt;?params</code>. Key server par rehti hai, aap ko key nahi lagani.</div></div>
-  <div class="ep" data-path="/api/silent/youtube"><div class="path"><span>GET</span>/api/silent/youtube</div><div class="desc">YouTube downloader — video link dein. Isi tarah tiktok, instagram, spotify waghera saare 99 endpoints <code>/api/silent/</code> ke baad apna naam laga kar chalte hain.</div></div>
+  <h2>SILENT APIs — 135 Endpoints (Free)</h2>
+  <div class="ep" data-path="/api/silent"><div class="path"><span>GET</span>/api/silent</div><div class="desc">SILENT APIs ke saare 135 endpoints (downloaders, scrapers, tools, voice AI, tempmail, WhatsApp ban check) Mani Mode API se — sab ke liye FREE. Har user apni free key lagata hai: <a href="https://api.pakidev.com/endpoints" target="_blank" rel="noopener">api.pakidev.com</a> par Google sign-in se free key lein, phir header <code>x-api-key: APKI_KEY</code> ya link mein <code>?key=APKI_KEY</code> lagayein. Usage: <code>/api/silent/&lt;endpoint&gt;?params&amp;key=APKI_KEY</code>.</div></div>
+  <div class="ep" data-path="/api/silent/youtube"><div class="path"><span>GET</span>/api/silent/youtube</div><div class="desc">YouTube downloader — video link dein. Isi tarah tiktok, instagram, spotify waghera saare 135 endpoints <code>/api/silent/</code> ke baad apna naam laga kar chalte hain.</div></div>
   <div class="ep" data-path="/api/silent/bancheck"><div class="path"><span>GET</span>/api/silent/bancheck</div><div class="desc">WhatsApp ban check — number dein (+92... format).</div></div>
   <div class="ep" data-path="/api/silent/translate"><div class="path"><span>GET</span>/api/silent/translate</div><div class="desc">Translate — text aur language code dein.</div></div>
   <div class="ep" data-path="/api/silent/tempmail/domains"><div class="path"><span>GET</span>/api/silent/tempmail/domains</div><div class="desc">TempMail domains list.</div></div>
@@ -171,10 +171,10 @@ var FIELDS = {
   "/api/tools/time":[{k:"tz",label:"timezone",def:"Asia/Karachi"}],
   "/api/data":       [{k:"key", label:"optional — data ki key", def:""}],
   "/api/silent":     [],
-  "/api/silent/youtube":[{k:"url",label:"YouTube link",def:"https://youtu.be/J0T5c7NWEzk"}],
-  "/api/silent/bancheck":[{k:"number",label:"WhatsApp number",def:"+923001234567"}],
-  "/api/silent/translate":[{k:"text",label:"text",def:"Hello"},{k:"to",label:"language",def:"ur"}],
-  "/api/silent/tempmail/domains":[]
+  "/api/silent/youtube":[{k:"key",label:"apni free API key",def:""},{k:"url",label:"YouTube link",def:"https://youtu.be/J0T5c7NWEzk"}],
+  "/api/silent/bancheck":[{k:"key",label:"apni free API key",def:""},{k:"number",label:"WhatsApp number",def:"+923001234567"}],
+  "/api/silent/translate":[{k:"key",label:"apni free API key",def:""},{k:"text",label:"text",def:"Hello"},{k:"to",label:"language",def:"ur"}],
+  "/api/silent/tempmail/domains":[{k:"key",label:"apni free API key",def:""}]
 };
 var API_PATH = {"/api/health": "/health"};
 

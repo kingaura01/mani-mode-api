@@ -12,7 +12,7 @@ const VERSION = "1.0.0";
 const DEVELOPER = "Mani Mode";
 
 app.disable("x-powered-by");
-// SILENT APIs proxy (99 endpoints) — raw body first so POST/multipart forward as-is.
+// SILENT APIs proxy (135 endpoints, har user apni free key lagata hai) — raw body first so POST/multipart forward as-is.
 app.use("/api/silent", express.raw({ type: "*/*", limit: "12mb" }), silentRoutes);
 app.use(express.json());
 
