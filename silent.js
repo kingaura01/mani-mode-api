@@ -24,6 +24,32 @@ function rateLimited(ip) {
   return arr.length > 300;
 }
 
+// Speed: safe, same-answer GETs cache hote hain (memory + Vercel CDN headers).
+// Random/personal endpoints (joke, tempmail generate/inbox, news...) cache NAHI hote.
+const CACHE_TTL = {
+  "tempmail/domains": 600,
+  voices: 3600,
+  translate: 3600,
+  dictionary: 3600,
+  country: 3600,
+  timezone: 3600,
+  fancytext: 3600,
+  roman: 3600,
+  age: 3600,
+  health: 30,
+};
+const cache = new Map();
+function cacheGet(key) {
+  const hit = cache.get(key);
+  if (!hit) return null;
+  if (Date.now() > hit.expires) { cache.delete(key); return null; }
+  return hit;
+}
+function cacheSet(key, entry, ttlSec) {
+  if (cache.size > 500) cache.clear();
+  cache.set(key, { ...entry, expires: Date.now() + ttlSec * 1000 });
+}
+
 function userKey(req) {
   const h = req.headers["x-api-key"];
   if (h && String(h).trim()) return String(h).trim();
@@ -46,6 +72,7 @@ function cleanBranding(value) {
 }
 
 router.get("/", (req, res) => {
+  res.setHeader("Cache-Control", "public, max-age=300, s-maxage=300, stale-while-revalidate=600");
   res.json({
     status: true,
     developer: DEVELOPER,
@@ -74,14 +101,27 @@ router.get("/", (req, res) => {
 router.all("/*", async (req, res) => {
   const sub0 = req.path.replace(/^\/+/, "");
   if (sub0 === "health") {
+    const hit = cacheGet("health");
+    if (hit) {
+      res.setHeader("Cache-Control", "public, max-age=30, s-maxage=30, stale-while-revalidate=60");
+      res.setHeader("X-Mani-Cache", "HIT");
+      return res.status(hit.status).type("application/json").send(hit.buf);
+    }
     try {
-      const up = await fetch("https://api.pakidev.com/health");
-      const hb = Buffer.from(await up.arrayBuffer()); try { return res.status(up.status).json(cleanBranding(JSON.parse(hb.toString("utf8")))); } catch (e) { return res.status(up.status).type("application/json").send(hb); }
+      const up = await fetch("https://api.pakidev.com/health", { signal: AbortSignal.timeout(15000) });
+      const hb = Buffer.from(await up.arrayBuffer());
+      let out = hb;
+      try { out = Buffer.from(JSON.stringify(cleanBranding(JSON.parse(hb.toString("utf8"))))); } catch (e) {}
+      if (up.status === 200) cacheSet("health", { status: 200, buf: out }, CACHE_TTL.health);
+      res.setHeader("Cache-Control", "public, max-age=30, s-maxage=30, stale-while-revalidate=60");
+      res.setHeader("X-Mani-Cache", "MISS");
+      return res.status(up.status).type("application/json").send(out);
     } catch (err) {
       return res.status(502).json({ status: false, developer: DEVELOPER, error: err.message });
     }
   }
-  const key = userKey(req) || serverKey();
+  const ownKey = userKey(req);
+  const key = ownKey || serverKey();
   if (!key) {
     return res.status(503).json({
       status: false,
@@ -103,6 +143,18 @@ router.all("/*", async (req, res) => {
   const qs = params.toString();
   const upstreamPath = subPath === "scraper" ? "silentscraper" : subPath;
   const url = `${UPSTREAM}/${upstreamPath}${qs ? "?" + qs : ""}`;
+  // Cache sirf safe GET + bina apni key ke (apni key wala response private rehta hai).
+  const ttl = req.method === "GET" && !ownKey ? CACHE_TTL[subPath] : 0;
+  const cacheKey = ttl ? url : "";
+  if (ttl) {
+    const hit = cacheGet(cacheKey);
+    if (hit) {
+      if (hit.ct) res.setHeader("content-type", hit.ct);
+      res.setHeader("Cache-Control", `public, max-age=${ttl}, s-maxage=${ttl}, stale-while-revalidate=600`);
+      res.setHeader("X-Mani-Cache", "HIT");
+      return res.status(hit.status).send(hit.buf);
+    }
+  }
   const headers = { "x-api-key": key, accept: req.headers.accept || "*/*" };
   let body;
   if (!["GET", "HEAD"].includes(req.method)) {
@@ -115,7 +167,7 @@ router.all("/*", async (req, res) => {
     }
   }
   try {
-    const upstream = await fetch(url, { method: req.method, headers, body, redirect: "follow" });
+    const upstream = await fetch(url, { method: req.method, headers, body, redirect: "follow", signal: AbortSignal.timeout(25000) });
     let buf = Buffer.from(await upstream.arrayBuffer());
     const ct = upstream.headers.get("content-type");
     if (ct && ct.includes("application/json")) {
@@ -124,6 +176,13 @@ router.all("/*", async (req, res) => {
     if (ct) res.setHeader("content-type", ct);
     const cd = upstream.headers.get("content-disposition");
     if (cd) res.setHeader("content-disposition", cd);
+    if (ttl && upstream.status === 200 && buf.length < 512000) {
+      cacheSet(cacheKey, { status: 200, buf, ct }, ttl);
+      res.setHeader("Cache-Control", `public, max-age=${ttl}, s-maxage=${ttl}, stale-while-revalidate=600`);
+      res.setHeader("X-Mani-Cache", "MISS");
+    } else {
+      res.setHeader("Cache-Control", "no-store");
+    }
     res.status(upstream.status).send(buf);
   } catch (err) {
     res.status(502).json({ status: false, developer: DEVELOPER, error: "Upstream Mani Mode API tak request nahi gayi: " + err.message });

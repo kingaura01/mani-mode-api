@@ -24,7 +24,8 @@ app.get("/health", (_req, res) => {
 
 // Docs homepage.
 app.get("/", (_req, res) => {
-  res.sendFile(path.join(__dirname, "index.html"));
+  res.setHeader("Cache-Control", "public, max-age=300, s-maxage=86400, stale-while-revalidate=604800");
+  res.sendFile(path.join(__dirname, "index.html"), { maxAge: 300000 });
 });
 
 app.get("/robots.txt", (_req, res) => {
